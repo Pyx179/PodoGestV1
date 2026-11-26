@@ -1,10 +1,17 @@
 @echo off
 setlocal
 rem Lance l'exe comme un PREMIER LANCEMENT chez un client : aucune donnee, aucun reglage.
-rem Le dossier donnees_vierge (racine du projet) est EFFACE a chaque lancement.
+rem Le dossier D:\PodoGest_donnees\vierge (et lui seul) est EFFACE a chaque lancement.
 rem Vos vraies donnees ne sont jamais touchees.
 
-set "RACINE=%~dp0..\donnees_vierge"
+set "RACINE=D:\PodoGest_donnees\vierge"
+
+rem Garde-fou : on n'efface QUE ce chemin exact. Toute autre valeur arrete le script.
+if /i not "%RACINE%"=="D:\PodoGest_donnees\vierge" (
+    echo ARRET : chemin d'effacement inattendu : "%RACINE%"
+    pause
+    exit /b 1
+)
 if exist "%RACINE%" rmdir /s /q "%RACINE%"
 
 set "LOCALAPPDATA=%RACINE%\local"

@@ -29,6 +29,10 @@ def main():
         import autotest
         return autotest.lancer(sans_fenetre="--console" in sys.argv)
 
+    # Depuis les sources, uniquement via dev\lancer_sources.ps1 (données hors du projet). Sans effet dans l'exe.
+    if not config.controler_lancement_sources():
+        return 2
+
     from database import init_db, purger_historique_supprimes
     from logs import FICHIER_JOURNAL, configurer_logs, journaliser_exception
     from ui.app import App

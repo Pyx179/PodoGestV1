@@ -1367,6 +1367,23 @@ def executer(dossier_donnees, avec_interface=True):
                 app.destroy()
         return "compta auto du mois écoulé, puis 5 morceaux préconstruits ; reglages.json intact au 2e démarrage"
 
+    def detection_sources_exe():
+        """config.DEPUIS_SOURCES suit la même règle que l'en-tête du rapport ; garde-fou des sources dans les
+        4 cas (testé comme fonction pure : on ne quitte rien, on n'affiche rien)."""
+        exe = bool(getattr(sys, "frozen", False) or "__compiled__" in globals())
+        assert config.DEPUIS_SOURCES is (not exe), \
+            f"détection incohérente : DEPUIS_SOURCES={config.DEPUIS_SOURCES}, exécutable={exe}"
+        bloque = config.lancement_sources_bloque
+        assert bloque(True, {}) is True, "sources sans profil : doit être refusé"
+        assert bloque(True, {"PODOGEST_DOCUMENTS": ""}) is True, "sources, variable vide : doit être refusé"
+        assert bloque(True, {"PODOGEST_DOCUMENTS": r"D:\x\documents"}) is False, "sources avec profil : refusé à tort"
+        assert bloque(False, {}) is False, "exécutable sans profil : refusé à tort"
+        assert bloque(False, {"PODOGEST_DOCUMENTS": r"D:\x\documents"}) is False, "exécutable avec profil : refusé"
+        if exe:
+            assert config.controler_lancement_sources() is True, "garde-fou actif dans l'exécutable"
+        return ("exécutable" if exe else "sources") + " ; garde-fou vérifié dans les 4 cas"
+
+    etape("Détection sources / exécutable et garde-fou", detection_sources_exe)
     etape("Imports différés (démarrage)", imports_differes)
     etape("Base de données", base)
     etape("Modèles Word livrés", modeles)

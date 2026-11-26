@@ -20,13 +20,49 @@ CABINET_LIGNES = [
 # MODE « TOUT AU MÊME ENDROIT » : toutes les données de l'application vivent à côté de l'exécutable
 #   <dossier de PodoGest.exe>\\donnees     base, pièces jointes, modèles, journal, sauvegardes, réglages
 #   <dossier de PodoGest.exe>\\documents   documents générés et dossier Compta
-# Déplacer le dossier de l'application déplace tout. Depuis les sources (python main.py), c'est le dossier du projet.
+# Déplacer le dossier de l'application déplace tout. Depuis les sources, main.py refuse de démarrer sans profil de
+# données (PODOGEST_DOCUMENTS, voir dev\lancer_sources.ps1) : rien n'est jamais créé dans le dossier du projet.
 #
 # REPLI (emplacement Windows habituel : %LOCALAPPDATA%\\PodoGest et Documents\\PodoGest_documents) quand le dossier
 # de l'application ne convient pas :
 #   - on ne peut pas y écrire (ex. C:\\Program Files) ;
 #   - il est dans OneDrive (la base SQLite ne doit jamais y être synchronisée).
 # Le bac à sable et les tests (PODOGEST_DOCUMENTS défini) gardent leur propre redirection.
+
+
+# Exécutable ou sources ? Nuitka définit `__compiled__` dans CHAQUE module compilé ; `sys.frozen` couvre les
+# autres outils d'empaquetage (PyInstaller, cx_Freeze). Ni l'un ni l'autre : lancé depuis les sources (python main.py).
+DEPUIS_SOURCES = globals().get("__compiled__") is None and not getattr(sys, "frozen", False)
+
+MESSAGE_LANCEMENT_SOURCES = (
+    "PodoGest est lancé depuis les sources sans profil de données.\n\n"
+    "Pour ne jamais créer ni ouvrir de données dans le dossier du projet, lancez :\n"
+    "    dev\\lancer_sources.ps1 -Profil test   (ou vierge, bench, sources)\n\n"
+    "L'exécutable compilé et --autotest ne sont pas concernés.")
+
+
+def lancement_sources_bloque(depuis_sources, environ):
+    """True si le démarrage doit être refusé : sources ET aucune redirection de données (PODOGEST_DOCUMENTS,
+    définie par dev\\lancer_sources.ps1, dev\\lancer_*.bat et les scripts du banc). Fonction pure (testée)."""
+    return bool(depuis_sources) and not environ.get("PODOGEST_DOCUMENTS")
+
+
+def controler_lancement_sources():
+    """Garde-fou du lancement depuis les sources (appelé par main.py, après --autotest).
+    Retourne False (après un message) s'il faut arrêter ; toujours True dans l'exécutable."""
+    if not lancement_sources_bloque(DEPUIS_SOURCES, os.environ):
+        return True
+    print(MESSAGE_LANCEMENT_SOURCES, file=sys.stderr)
+    try:
+        import tkinter as tk
+        from tkinter import messagebox
+        racine = tk.Tk()
+        racine.withdraw()
+        messagebox.showwarning("PodoGest — lancement depuis les sources", MESSAGE_LANCEMENT_SOURCES)
+        racine.destroy()
+    except Exception:
+        pass
+    return False
 
 
 def _dossier_application():
@@ -36,7 +72,7 @@ def _dossier_application():
     Standalone sous Windows : chemin réel du module en cours (GetModuleFileName), indépendant du dossier courant
     et de la façon dont le programme a été lancé (raccourci, PATH, ligne de commande)."""
     compile_ = globals().get("__compiled__")
-    if compile_ is None and not getattr(sys, "frozen", False):
+    if DEPUIS_SOURCES:
         return os.path.dirname(os.path.abspath(__file__))
     if os.environ.get("NUITKA_ONEFILE_PARENT") and compile_ is not None:
         conteneur = getattr(compile_, "containing_dir", None)

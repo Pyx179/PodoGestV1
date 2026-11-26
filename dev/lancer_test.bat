@@ -1,9 +1,9 @@
 @echo off
 setlocal
-rem Lance l'exe compile avec des donnees de TEST (dossier donnees_test a la racine du projet).
-rem Vos vraies donnees ne sont jamais touchees. Pour repartir de zero : supprimer donnees_test.
+rem Lance l'exe compile avec des donnees de TEST (D:\PodoGest_donnees\test, hors du projet).
+rem Vos vraies donnees ne sont jamais touchees. Pour repartir de zero : supprimer D:\PodoGest_donnees\test.
 
-set "RACINE=%~dp0..\donnees_test"
+set "RACINE=D:\PodoGest_donnees\test"
 set "LOCALAPPDATA=%RACINE%\local"
 set "APPDATA=%RACINE%\roaming"
 set "PODOGEST_DOCUMENTS=%RACINE%\documents"
