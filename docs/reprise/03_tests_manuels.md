@@ -1,6 +1,7 @@
 # Test manuel de l'étape 2 (paiements par consultation, attestations en lecture seule)
 
 Lancer l'exe avec `dev\lancer_test.bat` (base `D:\PodoGest_donnees\test\`), **jamais** sur de vraies données.
+L'exe est maintenant construit en Python 3.12 : ce test sert aussi de première vérification à la main de ce build.
 
 Les 10 étapes précédentes (plusieurs paiements, « Ajouter un paiement », dernière consultation par date) sont
 validées par le développeur. Ce test couvre la dernière modification : **une attestation ne crée et ne

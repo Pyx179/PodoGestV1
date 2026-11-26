@@ -10,10 +10,30 @@
 | To Do, étape 1 : bug « consultation toujours ● Manquant » | **Terminée**, test manuel réussi (confirmé par le développeur). |
 | To Do, étape 2 : plusieurs paiements par consultation (un par prestation) + « dernière consultation » par date | **Terminée**, test manuel (10 étapes) réussi. |
 | Étape 2, complément : les attestations ne créent ni ne modifient plus aucun paiement | **Code terminé**, autotest OK (23 étapes). **Test à la main à faire** (`03_tests_manuels.md`, 7 étapes). |
+| Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
 | To Do, étapes 2b à 6 | Pas commencées. |
 
-- **Code non commité** : le projet n'est pas un dépôt git. Le développeur ne veut pas de git pour le moment.
-- **Build** : relancé à la fin de l'étape 2 (voir `02_prochaine_etape.md`, point 1).
+- **Git** : dépôt local (branche `main`, pas de remote). Commits : `88827eb` instantané avant réorganisation,
+  `bf35a79` réorganisation, `0e2bf9c` Python 3.12 + autotest, `1904936` retrait des mentions `.venv-3.14`.
+  Commiter seulement quand le développeur le demande.
+- **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
+
+---
+
+## Réorganisation des dossiers et Python 3.12 (26/11/2026)
+
+Aucun changement de logique métier ni d'interface. L'exe et le zip client contiennent les mêmes fichiers
+qu'avant, au runtime Python près (voir plus bas).
+
+| Sujet | Changement |
+|---|---|
+| Données de dev | Toutes hors du projet, dans `D:\PodoGest_donnees\` : `test\`, `vierge\` (profils des lanceurs), `bench\` (modèle de la base synthétique du banc), `sources\` (anciennes données `<projet>\donnees` + `documents`), `anciens\` (ex-`%LOCALAPPDATA%` / `%APPDATA%\PodoGest`, sur C:). `D:\OneDrive\Documents\PodoGest_documents` n'a pas bougé (choix du développeur). |
+| Lanceurs | `dev\lancer_test.bat`, `lancer_vierge.bat` et `lancer_test_sans_h1.bat` pointent vers `D:\PodoGest_donnees\…`. Nouveau : `dev\lancer_sources.ps1 -Profil test\|vierge\|bench\|sources` (sources avec le python de `.venv`, variables d'environnement restaurées à la fin). |
+| Garde-fou | `config.DEPUIS_SOURCES`, `config.controler_lancement_sources()` (appelée dans `main.py` après `--autotest`) : depuis les sources sans `PODOGEST_DOCUMENTS`, l'application refuse de démarrer (message, code 2). L'exe et `--autotest` ne sont pas concernés. Étape autotest « Détection sources / exécutable et garde-fou ». |
+| Docs | `docs\AUDIT_PERFORMANCE.md`, `docs\PLAN_TODO.md`, `docs\reprise\` (ex-`REPRISE\`) ; `dev\design\sources_logo\`. Section « Organisation des dossiers » dans `CLAUDE.md`. |
+| Banc | `dev\perf\resultats\SYNTHESE.md` (médianes de toutes les séries), généré par `dev\perf\synthese.py`. Fichiers bruts dans `resultats\archive\` (ignoré par Git). |
+| Python | `.venv` recréé en **Python 3.12.10** (mêmes versions de paquets). L'ancien venv 3.14 est supprimé. Dans l'exe, `python312.dll` remplace `python314.dll` ; `_zstd.pyd` (3.14 seulement) a disparu. Les mesures du banc jusqu'à la phase 7 sont en 3.14 : comparer les nouvelles mesures avec d'autres mesures 3.12. |
+| Autotest | Supprime son dossier `%TEMP%\podogest_autotest_*` si tout est OK, le garde en cas d'échec et purge au lancement suivant les restes de plus d'une heure (uniquement ces dossiers, directement dans `%TEMP%`). Depuis les sources sans profil, « Emplacement réel » affiche « aucun (…) ». |
 
 ---
 
@@ -88,4 +108,6 @@ paiement : liste des Consultations, fiche en lecture, Comptabilité, Historique 
 - Autotest avec sa sortie redirigée : `PYTHONIOENCODING=utf-8`.
 - Le build lance l'autotest de l'exe à la fin. Une fenêtre « tout est en ordre » attend un clic sur OK : le script
   ne se termine qu'après.
-- La `.venv` est en Python 3.14.0, alors que CLAUDE.md indique 3.12.
+- La `.venv` est en Python 3.12.10 (version cible). Si PyCharm garde l'ancien interpréteur, choisir de nouveau
+  `.venv\Scripts\python.exe`.
+- Lancer depuis les sources : `.\dev\lancer_sources.ps1 -Profil test`. `python main.py` seul est refusé.

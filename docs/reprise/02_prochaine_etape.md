@@ -2,8 +2,9 @@
 
 ## 1. Valider l'étape 2 (à faire en premier)
 
-- Build à jour : `dist\PodoGest\PodoGest.exe` et `dist\PodoGest_client.zip` (26/11/2026, 16:02), avec le
-  complément « attestations en lecture seule ». L'autotest de l'exe passe (23 étapes, « tout est en ordre »).
+- Build à jour : `dist\PodoGest\PodoGest.exe` et `dist\PodoGest_client.zip` (26/11/2026, 19:09, **Python 3.12.10**),
+  avec le complément « attestations en lecture seule » et la réorganisation des dossiers. L'autotest de l'exe
+  passe (24 étapes, « tout est en ordre »).
 - Faire le test à la main de `03_tests_manuels.md` (7 étapes) avec `dev\lancer_test.bat`.
 - **Si un point échoue :** le décrire dans une nouvelle conversation, en joignant le dossier `docs\reprise\`.
 - **Si tout est bon :** passer au point 2.
