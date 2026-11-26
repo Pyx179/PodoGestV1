@@ -11,12 +11,25 @@
 | To Do, étape 2 : plusieurs paiements par consultation (un par prestation) + « dernière consultation » par date | **Terminée**, test manuel (10 étapes) réussi. |
 | Étape 2, complément : les attestations ne créent ni ne modifient plus aucun paiement | **Code terminé**, autotest OK (23 étapes). **Test à la main à faire** (`03_tests_manuels.md`, 7 étapes). |
 | Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
-| To Do, étapes 2b à 6 | Pas commencées. |
+| To Do, étape 2b (colonne « Prestation ») | **Retirée du plan** (décision du développeur, 26/11/2026) : les paiements fonctionnent, on n'y retouche pas. |
+| To Do, étapes 3 à 6 | Pas commencées. |
+| `CLAUDE.md` : section « Compactage » | **Ajoutée** (26/11/2026) : ce qu'un résumé de `/compact` doit garder ou jeter. |
 
 - **Git** : dépôt local (branche `main`, pas de remote). Commits : `88827eb` instantané avant réorganisation,
   `bf35a79` réorganisation, `0e2bf9c` Python 3.12 + autotest, `1904936` retrait des mentions `.venv-3.14`.
   Commiter seulement quand le développeur le demande.
 - **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
+
+---
+
+## Documentation (26/11/2026, après la réorganisation)
+
+- `docs/PLAN_TODO.md` : les étapes 1, 2 et 2b (paiements) sont retirées, ainsi que les décisions sur les
+  paiements en tête du fichier. Il reste les étapes 3, 4, 5 et 6 (numéros conservés).
+- `CLAUDE.md` : nouvelle section « Compactage » (à garder : tâche en cours, décisions du développeur, fichiers
+  modifiés, état des tests, mesures, problèmes ouverts, pistes écartées ; à jeter : sorties de commandes,
+  contenus de fichiers, explorations ; jamais de données patients ni de mots de passe). Une session ouverte
+  avant cet ajout ne la connaît pas : `/compact suis la section « Compactage » de CLAUDE.md`.
 
 ---
 
@@ -86,7 +99,12 @@ l'étape 3). Étape autotest : « Dernière consultation = la plus récente par 
 **Choix validés avec le développeur :**
 - « Ajouter un paiement » dans les détails : oui, pour toute autre prestation (ex. semelles).
 - La liste « Consultation concernée » du dialogue d'ajout de la Comptabilité propose toujours seulement les
-  consultations SANS paiement (pour un 2e paiement : détails ou attestation). À revoir à l'étape 2b avec « relier ».
+  consultations SANS paiement (pour un 2e paiement : « ＋ Ajouter un paiement » dans les détails). L'étape 2b
+  étant retirée, ce point n'est plus prévu.
+
+**Remplacé depuis par le « complément » ci-dessus :** les lignes `ui/dialogues.py` du tableau (attestation qui
+crée un paiement) et « 2e attestation préremplie sans doublon » de l'autotest décrivent l'état AVANT le
+complément. Aujourd'hui, une attestation ne crée ni ne modifie jamais de paiement.
 
 ---
 

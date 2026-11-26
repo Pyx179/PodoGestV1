@@ -9,31 +9,17 @@
 - **Si un point échoue :** le décrire dans une nouvelle conversation, en joignant le dossier `docs\reprise\`.
 - **Si tout est bon :** passer au point 2.
 
-## 2. To Do, étape 2b : colonne « Prestation » (origine de chaque paiement)
+## 2. Suite de la To Do (`docs/PLAN_TODO.md`)
 
-Dans une **nouvelle conversation**, copier tel quel le prompt de l'« Étape 2b » de `docs/PLAN_TODO.md`.
+L'étape 2b (colonne « Prestation ») est **retirée** : les paiements fonctionnent, on n'y retouche pas.
 
-Ce que le prompt demande de vérifier d'abord : l'étape 2 est faite. Index
-`ux_paiements_consultation_prestation`, `lister_paiements_consultation`, `nb_paiements`.
+Étapes restantes, une par **nouvelle conversation** (copier tel quel le prompt de l'étape) :
+- 3 — Tri des colonnes par clic sur l'en-tête ;
+- 4 — Page d'accueil (4 boutons) et bouton « Nouveau patient » dans la liste ;
+- 5 — Section « Développeur » dans Paramètres (mot de passe) ;
+- 6 — « Effacer la base » (dans la section Développeur).
 
-Points déjà repérés pour l'étape 2b :
-- Les attestations ne créent plus de paiement : la règle d'origine de l'étape 2b (« paiement créé par une
-  attestation ») ne s'applique plus. Adapter le prompt : seules les origines « Ajouter un paiement »,
-  formulaire de consultation, régularisation et paiement libre de la Comptabilité restent.
-- `ui/app.py` `_remplir_paiement_details` : c'est là qu'il faudra ajouter le texte « Prestation » de chaque paiement.
-- La règle d'origine (« consultation » / « complement ») se décide au moment de l'insertion, dans
-  `_inserer_paiement` / `enregistrer_paiement_consultation` (`database.py`). « Ajouter un paiement »
-  et la régularisation (`DialogueRegularisation`) passent tous deux par `enregistrer_paiement_consultation`.
-- La « Consultation concernée » du dialogue d'ajout de la Comptabilité (`DialogueEncaissement._patient_change`)
-  ne liste que les consultations sans paiement. À revoir avec la règle « relier ».
-- `compta.empreinte` : y ajouter le champ « prestation » (prévu par le prompt).
-
-## 3. Ordre de la suite (voir `docs/PLAN_TODO.md`)
-
-- 2 → 2b obligatoire. Les étapes 3 (tri des colonnes) et 4 (page d'accueil) peuvent se faire à tout moment
-  après la 2b.
-- 5 (section Développeur) puis 6 (« Effacer la base »).
-- Une étape = une conversation.
+Ordre : 3 et 4 quand on veut ; **5 avant 6**.
 
 ## Rappels
 

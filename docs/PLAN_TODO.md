@@ -1,122 +1,17 @@
 # PodoGest — Plan de la To Do (26/11/2026)
 
 Une étape = une conversation Claude Code. Copier le prompt de l'étape tel quel.
-Ordre obligatoire : 1 → 2 → 2b (mêmes fichiers), 5 → 6 (l'effacement vit dans la section Développeur).
-3 et 4 sont indépendantes et peuvent se faire à tout moment après 2b.
+Ordre obligatoire : 5 → 6 (l'effacement vit dans la section Développeur). 3 et 4 sont indépendantes.
+Les étapes 1, 2 et 2b (paiements) ont été retirées : les paiements fonctionnent, on n'y retouche pas.
 
 Décisions prises :
-- Paiements : PLUSIEURS paiements par consultation, UN SEUL par type de prestation (pas d'acompte/solde).
 - « Effacer la base » : efface la base et les fichiers générés (documents Word, fichiers compta) ; les
   prestations (tarifs) sont conservées ; les pièces jointes sont DÉPLACÉES dans l'archive (jamais laissées
   en place : les numéros de patients repartent à 1, risque de mélange entre patients).
 - Section Développeur : protégée par mot de passe.
-- Compta : chaque paiement indique son origine dans une colonne « Prestation » :
-  « Consultation – analyse de marche » si c'est le paiement de la consultation, « Création semelles » si
-  c'est un achat en plus de la consultation (ou sans consultation).
 
 Pour tester à la main : `dev\lancer_test.bat` (exe) ou `dev\lancer_sources.ps1 -Profil test` (sources) ; données
 de test dans `D:\PodoGest_donnees\test`. Jamais sur de vraies données.
-
----
-
-## Étape 1 — Bug : consultation toujours « manquante » après un paiement créé par une attestation
-
-**Statut : terminée le 26/11/2026 (App._paiements_modifies), test manuel réussi.
-Détails : `docs/reprise/01_derniers_changements.md`.**
-
-```
-Contexte : PodoGest. Respecte CLAUDE.md (code, commentaires et textes en français, garanties de sécurité des données). Plan général : @docs/PLAN_TODO.md (étape 1).
-
-Bug signalé : quand je régularise un paiement en générant une attestation (DialogueDocument, ui/dialogues.py), la consultation reste marquée « ● Manquant » dans la liste de l'onglet Consultations.
-
-Analyse préalable (à confirmer, ne la prends pas pour acquise) :
-- En base, enregistrer_paiement_consultation lie bien le paiement à la consultation, et le statut « manquant » est recalculé depuis la base (EXISTS sur paiements).
-- Après génération, DialogueDocument relit la fiche et l'onglet Comptabilité, mais PAS la liste de l'onglet Consultations (rafraichir_consultations n'est appelé qu'au changement d'onglet). Cas aussi à vérifier : panneau_compta encore None (construction paresseuse).
-- Autres pistes : attestation générée depuis une autre consultation que celle marquée ; consultation qui avait déjà un paiement d'un autre type (aucun paiement créé, par conception actuelle).
-
-Tâche :
-1. REPRODUIS le bug d'abord, dans une étape autotest ou un script en dossier temporaire (jamais donnees\). Dis-moi la cause confirmée AVANT de corriger.
-2. Corrige avec une méthode centrale App._paiements_modifies(patient_id=None, mois=None). Elle relit tout ce qui affiche un statut de paiement : la liste de l'onglet Consultations (si elle est construite), la fiche affichée (sans détruire une saisie en cours, voir rafraichir_liste / _saisie_en_cours), l'onglet Comptabilité (si construit) et l'onglet Historique.
-3. Appelle-la à CHAQUE création, modification ou suppression de paiement, quelle que soit la source : DialogueDocument, BlocPaiement (consultation, création de patient, nouvelle consultation), onglet Comptabilité (ajout, modification, suppression, relier). Liste-moi tous les points d'appel trouvés avant de modifier.
-
-Validation :
-- python main.py --autotest --console passe. Ajoute des etape(...) : consultation sans paiement → attestation avec paiement → plus « manquante » en base ET dans la liste de l'onglet Consultations (lis le tag de la ligne du Treeview).
-- Procédure de test manuel courte (5 étapes) avec dev\lancer_test.bat.
-- Pas de changement visuel. Pas de nouvelle dépendance. Explique chaque modification significative AVANT de l'appliquer. Ne commite pas.
-```
-
----
-
-## Étape 2 — Plusieurs paiements par consultation (un par prestation)
-
-**Statut : code fait le 26/11/2026 (index (consultation_id, type_prestation), « Ajouter un paiement »,
-colonne « N paiements », « dernière consultation » par date), autotest OK ; test manuel en attente. Détails : `docs/reprise/01_derniers_changements.md`.**
-
-```
-Contexte : PodoGest. Respecte CLAUDE.md (code, commentaires et textes en français, garanties de sécurité des données). Plan général : @docs/PLAN_TODO.md (étape 2). L'étape 1 (App._paiements_modifies) doit être faite : vérifie-le d'abord.
-
-Besoin : une attestation de semelles peut être créée APRÈS la consultation et APRÈS l'enregistrement de son paiement. Il faut alors deux lignes de paiement (une pour la consultation, une pour les semelles), donc deux lignes dans le fichier compta, chacune dans le mois de sa propre date de paiement.
-
-Règle décidée : une consultation peut avoir PLUSIEURS paiements, mais AU PLUS UN par type de prestation (pas d'acompte/solde). « Paiement manquant » = la consultation n'a AUCUN paiement.
-
-Tâche :
-1. Base (database.py) :
-   - Migration dans init_db_paiements : remplace l'index unique ux_paiements_consultation(consultation_id) par un index unique sur (consultation_id, type_prestation) WHERE consultation_id IS NOT NULL. Migration idempotente, sans perte (les bases actuelles ont au plus 1 paiement par consultation). Si l'index ne peut pas être créé (doublons anciens), même comportement qu'aujourd'hui : journal + contrôle applicatif actif.
-   - _inserer_paiement : refuse uniquement un 2e paiement du MÊME type pour la même consultation (message clair, sans donnée patient).
-   - modifier_paiement : refuse un changement de type qui créerait un doublon sur la consultation.
-   - Ajoute lister_paiements_consultation(consultation_id) et lire_paiement_consultation_prestation(consultation_id, type_prestation). Garde lire_paiement_consultation (compatibilité) et documente son nouveau sens (le premier paiement).
-   - lister_consultations_patient / lister_toutes_consultations : garde a_paiement et ajoute nb_paiements (une seule requête, pas de N+1).
-2. Attestation (ui/dialogues.py) : un paiement existant du MÊME type → préremplissage, aucune création (comme aujourd'hui pour « deja »). Aucun paiement de ce type → création, même si la consultation a déjà un paiement d'un autre type. Mets à jour les textes de _note_paiement.
-3. Détail d'une consultation (ouvrir_details_consultation, ui/app.py) : liste de TOUS ses paiements (type, prix, moyen, date) et bouton « Ajouter un paiement ». Celui-ci ouvre un petit dialogue qui réutilise la validation existante (BlocPaiement ou _preparer_paiement), propose uniquement les prestations pas encore payées pour cette consultation, puis appelle App._paiements_modifies.
-4. Onglet Consultations : colonne Paiement = « Enregistré » (1), « N paiements » (N>1) ou « ● Manquant » (0).
-5. Fichier compta : vérifie qu'il fait bien une ligne par paiement (compta.generer_fichier_compta) et que l'empreinte de « fichier périmé » change quand un 2e paiement est ajouté au mois.
-6. tools/relier_paiements.py et autotest.py : relis leurs hypothèses « un seul paiement par consultation » et adapte-les. Dis-moi ce que tu changes.
-
-Validation :
-- autotest : migration sur une base au schéma ANCIEN (crée-la avec l'ancien index) ; consultation + paiement « analyse de marche » puis attestation semelles → 2 paiements ; 2e attestation semelles → toujours 2 (pas de doublon) ; création directe d'un doublon de type → ValueError ; fichier compta du mois avec 2 lignes ; statut manquant à 0 paiement seulement.
-- Procédure de test manuel (6-8 étapes) avec dev\lancer_test.bat.
-- Pas de nouvelle dépendance. Signatures publiques conservées. Explique chaque modification significative AVANT de l'appliquer. Ne commite pas.
-```
-
----
-
-## Étape 2b — Colonne « Prestation » : origine de chaque paiement
-
-```
-Contexte : PodoGest. Respecte CLAUDE.md (code, commentaires et textes en français, garanties de sécurité des données). Plan général : @docs/PLAN_TODO.md (étape 2b). L'étape 2 (plusieurs paiements par consultation) doit être faite : vérifie-le d'abord.
-
-Besoin : dans la comptabilité, voir pour chaque paiement de quoi il est issu.
-- Paiement de la consultation elle-même → « Consultation – <type de prestation> » (ex. « Consultation – analyse de marche », « Consultation – soins pédicurie »).
-- Achat en plus de la consultation (ex. semelles faites après) ou paiement sans consultation → le libellé de vente de la prestation (ex. « Création semelles »).
-
-Tâche :
-1. Base (database.py) :
-   - Nouvelle colonne paiements.origine : 'consultation' | 'complement' | 'libre'. Migration idempotente des données existantes : consultation_id renseigné → 'consultation' (aujourd'hui, une consultation a au plus un paiement, c'est donc le sien) ; sinon → 'libre'.
-   - Nouvelle colonne paiements.prestation (texte affiché). Elle est figée à l'enregistrement, comme patient_nom : un fichier compta régénéré plus tard garde le même texte, même si le catalogue change. Recalculée par modifier_paiement si le type change. Migration : calculée pour les paiements existants.
-   - Nouvelle colonne prestations.libelle_vente (texte, facultatif). Migration : « Création semelles » pour « semelles » ; vide pour les autres. Vide = on affiche le nom de la prestation avec une majuscule.
-   - Règle d'origine, appliquée à la création (dans database.py, pas dans l'UI) :
-     • paiement saisi avec la consultation (BlocPaiement de la fiche, de « Nouvelle consultation », de la création de patient) → 'consultation' ;
-     • paiement créé par une attestation ou par « Ajouter un paiement » sur une consultation qui n'a ENCORE AUCUN paiement → 'consultation' (régularisation) ;
-     • même chose sur une consultation qui a DÉJÀ au moins un paiement → 'complement' ;
-     • paiement créé dans l'onglet Comptabilité sans consultation → 'libre'. S'il est relié plus tard à une consultation (fonction « relier »), applique la même règle que ci-dessus.
-   - Une seule fonction calcule le texte (ex. texte_prestation(origine, type_prestation, conn)). Elle est utilisée partout.
-2. Fichier compta (compta.py) :
-   - Ajoute la colonne « Prestation » en G, juste après « moyens de payement ». Les colonnes A à F restent IDENTIQUES (mise en page du fichier de la cliente, formules NB… sur la colonne C inchangées). Le bloc de totaux se décale d'une colonne vers la droite (H/I → I/J) : mets à jour toutes les références (formules, mise en forme conditionnelle « Contrôle », note, largeurs).
-   - Empreinte des mois (compta.empreinte / etat_fichier) : ajoute le champ « prestation ». Décision : les fichiers déjà générés apparaissent alors « à régénérer » et on les régénère (les paiements sont en base, les fichiers Excel en sont dérivés).
-   - Sécurité de la régénération : avant de remplacer un fichier compta existant, renomme l'ancien en « <nom> (avant régénération AAAA-MM-JJ).xlsx » dans le même dossier (jamais écrasé : suffixe (2), (3)… si le nom existe). Les retouches faites à la main dans Excel restent ainsi récupérables. Applique-le à TOUTE régénération (bouton « Générer » de l'onglet Comptabilité compris), et adapte le message de confirmation : « L'ancienne version sera conservée sous le nom … ».
-   - Ajoute dans l'onglet Comptabilité un bouton « Régénérer les mois à mettre à jour ». Il liste les mois dont le fichier est périmé, demande UNE confirmation (avec la liste), puis régénère chacun avec la règle ci-dessus. Long : passe par le mécanisme de tâches en arrière-plan (fenêtre d'attente modale, aucun widget touché depuis le thread). La compta automatique, elle, ne remplace toujours jamais un fichier existant.
-3. Onglet Comptabilité (ui/comptabilite.py) : colonne « Prestation » dans la liste des paiements du mois, entre « Patient » et « Type ». Le formulaire d'ajout/modification d'un paiement n'a pas de champ origine (elle est calculée).
-4. Détail d'une consultation : la liste de ses paiements (étape 2) affiche aussi ce texte.
-5. Paramètres, catalogue des prestations : champ « Libellé hors consultation » (libelle_vente) éditable, avec l'aide « Texte affiché en comptabilité quand cette prestation est vendue en plus d'une consultation (ex. Création semelles). Vide = nom de la prestation. »
-
-Cas limite accepté : une attestation de semelles générée sur une consultation qui n'a aucun paiement crée le paiement de la consultation (« Consultation – semelles »), pas un « Création semelles ».
-
-Validation :
-- autotest : migration d'une base existante (origine et prestation remplies) ; consultation payée « analyse de marche » + attestation semelles → « Consultation – analyse de marche » + « Création semelles » ; paiement libre dans la Comptabilité → libellé de vente ; libelle_vente modifié ensuite → anciens paiements inchangés ; fichier compta : colonne G remplie, totaux corrects en I/J, contrôle = 0 ; régénération d'un mois existant → ancien fichier conservé sous le nouveau nom, jamais écrasé ; « Régénérer les mois à mettre à jour » ne touche que les mois périmés.
-- Ouvre le fichier compta généré et vérifie à l'œil les formules (ou relis-les avec openpyxl).
-- Procédure de test manuel (5-6 étapes) avec dev\lancer_test.bat.
-- Pas de nouvelle dépendance. Explique chaque modification significative AVANT de l'appliquer. Ne commite pas.
-```
 
 ---
 

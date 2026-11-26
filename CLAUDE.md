@@ -100,3 +100,27 @@ D:\PodoGest_donnees\      TOUTES les données, hors du projet (jamais dans Git)
   sources\                anciennes données de développement (profil « sources »)
   anciens\                archives d'anciennes versions (ex-%LOCALAPPDATA% / %APPDATA%\PodoGest)
 ```
+## Compactage (`/compact` et compactage automatique)
+
+Le résumé de compactage doit permettre de reprendre le travail **sans rien redemander au développeur** et **sans refaire une erreur déjà corrigée**. Avant un `/compact` au milieu d'une étape, mets d'abord à jour `docs\reprise\02_prochaine_etape.md`.
+
+**À garder absolument (précis et concis) :**
+- **La tâche en cours** : étape de `docs/PLAN_TODO.md` (numéro + titre) ou demande hors plan, phase atteinte, ce qui est fait, ce qui reste à faire, et le **prochain geste** exact.
+- **Les décisions du développeur** prises dans la conversation, au mot près, y compris les refus, les options choisies et les cas limites acceptés (ex. « attestations : ne créent jamais de paiement »). Ce sont elles qui priment sur le plan écrit.
+- **Les consignes de travail en vigueur** : « ne commite pas », fichiers ou zones à ne pas toucher.
+- **Les fichiers modifiés** : chemin + fonction(s) + raison en une ligne ; ce qui est commité ou non.
+- **Les changements de structure** : migrations de schéma, nouvelles colonnes ou index, nouvelles fonctions et signatures, invariants ajoutés (ex. appel obligatoire à `App._paiements_modifies`).
+- **L'état des vérifications** : autotest OK ou en échec (nom de l'`etape` en échec + message d'erreur exact, court) ; build Nuitka OK ou non ; tests manuels faits ou restants.
+- **Les mesures** : valeurs médianes avant/après utiles, nom des fichiers `.json`, interpréteur Python utilisé (3.12 attendu).
+- **Les problèmes ouverts** : bugs non résolus, causes confirmées vs **hypothèses non vérifiées** (le marquer), questions posées au développeur et encore sans réponse.
+- **Les pistes écartées**, en une ligne chacune : « écarté : X, parce que Y », pour ne pas les retenter.
+
+**À ne pas garder :**
+- Les sorties complètes de commandes : autotest, build Nuitka, pip, git, banc de mesure, traces cProfile, journaux. Seulement le résultat (OK / échec + l'erreur utile).
+- Le contenu intégral des fichiers lus et les diffs déjà appliqués : ils se relisent sur le disque.
+- Le contenu de `CLAUDE.md`, `docs/PLAN_TODO.md`, `docs/AUDIT_PERFORMANCE.md` et `docs\reprise\` : ils sont relus au besoin.
+- Les explorations sans conclusion (listes de `grep`, fichiers parcourus) et les tentatives abandonnées au-delà de la ligne « écarté ».
+- Les échanges de politesse, reformulations et explications déjà acceptées.
+- **Jamais, sous aucune forme** : des données patients (noms, contenus de champs, noms de documents ou de dossiers patients, extraits de base), des mots de passe ou leurs empreintes (section Développeur), le contenu de `reglages.json`.
+
+**Après un compactage :** relis `docs\reprise\01_derniers_changements.md` et `02_prochaine_etape.md`, puis les fichiers concernés, avant de modifier quoi que ce soit.
