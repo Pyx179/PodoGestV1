@@ -1420,16 +1420,83 @@ def executer(dossier_donnees, avec_interface=True):
     return ok, lignes
 
 
+PREFIXE_DOSSIER_TEST = "podogest_autotest_"
+AGE_MIN_PURGE_S = 3600     # un autotest en cours (lancé en parallèle) n'est jamais concerné
+
+
+def _est_dossier_test(chemin):
+    """Vrai seulement pour un dossier « podogest_autotest_* » placé directement dans le dossier temporaire."""
+    chemin = os.path.realpath(chemin)
+    return (os.path.isdir(chemin) and os.path.basename(chemin).startswith(PREFIXE_DOSSIER_TEST)
+            and os.path.normcase(os.path.dirname(chemin)) == os.path.normcase(os.path.realpath(tempfile.gettempdir())))
+
+
+def _supprimer_dossier_test(chemin):
+    """Supprime un dossier de test (données fictives créées par l'autotest). Retourne True si supprimé."""
+    import shutil
+    if not _est_dossier_test(chemin):
+        return False
+    try:
+        shutil.rmtree(chemin)
+        return True
+    except OSError:
+        return False
+
+
+def _purger_anciens_dossiers_test():
+    """Supprime les dossiers laissés par d'anciens autotests (échecs conservés pour diagnostic, ou arrêts brutaux)."""
+    import time
+    racine = tempfile.gettempdir()
+    try:
+        noms = os.listdir(racine)
+    except OSError:
+        return 0
+    n = 0
+    for nom in noms:
+        chemin = os.path.join(racine, nom)
+        if not nom.startswith(PREFIXE_DOSSIER_TEST):
+            continue
+        try:
+            if time.time() - os.path.getmtime(chemin) < AGE_MIN_PURGE_S:
+                continue
+        except OSError:
+            continue
+        n += _supprimer_dossier_test(chemin)
+    return n
+
+
+def _fermer_journal():
+    """Ferme le fichier journal (ouvert dans le dossier de test) pour pouvoir supprimer ce dossier."""
+    import logging
+    from logs import NOM_LOGGER
+    logger = logging.getLogger(NOM_LOGGER)
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
 def lancer(sans_fenetre=False):
     """Point d'entrée de `--autotest`. Retourne le code de sortie (0 = tout va bien)."""
     import config
-    dossier = tempfile.mkdtemp(prefix="podogest_autotest_")
-    reel = config.APPDATA_DIR                          # emplacement réel des données de l'application
+    purges = _purger_anciens_dossiers_test()
+    dossier = tempfile.mkdtemp(prefix=PREFIXE_DOSSIER_TEST)
+    if config.lancement_sources_bloque(config.DEPUIS_SOURCES, os.environ):
+        reel = "aucun (sources sans profil : l'application refuserait de démarrer, voir dev\\lancer_sources.ps1)"
+    else:
+        reel = config.APPDATA_DIR                      # emplacement réel des données de l'application
     config.utiliser_dossier_donnees(dossier)           # AVANT d'importer database, stockage… : jamais vos vraies données
     from logs import configurer_logs
     configurer_logs()
     ok, lignes = executer(dossier, avec_interface=True)
     lignes.insert(0, f"Emplacement réel des données de l'application : {reel}")
+    _fermer_journal()
+    if ok:
+        etat = "supprimé" if _supprimer_dossier_test(dossier) else "NON supprimé (fichier encore ouvert ?)"
+    else:
+        etat = "conservé pour diagnostic (supprimé au prochain autotest, après 1 h)"
+    lignes.append(f"Dossier temporaire du test {etat} : {dossier}")
+    if purges:
+        lignes.append(f"Anciens dossiers temporaires d'autotest supprimés : {purges}")
     rapport = os.path.join(tempfile.gettempdir(), "PodoGest_autotest.txt")
     with open(rapport, "w", encoding="utf-8") as f:
         f.write("\n".join(lignes))

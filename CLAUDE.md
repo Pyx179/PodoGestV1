@@ -33,7 +33,9 @@ dev\lancer_test_sans_h1.bat  # same as lancer_test, with the H1 scrollbar optimi
 python tools/relier_paiements.py "<donnees dir>" [--appliquer]   # one-off DB repair script (dry run without --appliquer)
 ```
 
-Note: the local `.venv` currently runs Python 3.14.0, although the documented/target version is 3.12.
+Note: the local `.venv` runs Python 3.12.10 (target version). `.venv-3.14\` is the former 3.14 venv, kept as a fallback (ignored by Git, can be deleted). Bench results up to phase 7 were measured on 3.14: compare new measurements with 3.12 runs only.
+
+The autotest deletes its temp folder (`%TEMP%\podogest_autotest_*`) when everything is OK, keeps it on failure for diagnosis, and purges leftovers older than 1 hour at the next run.
 
 There is no pytest suite or linter config. The test harness is `autotest.py` (`--autotest`): it redirects all data paths to a temp dir, then exercises DB, Word templates, document generation, Excel accounting, backups, settings and opens the GUI. Add checks there as new `etape(...)` entries. A report is also written to `%TEMP%\PodoGest_autotest.txt`.
 
