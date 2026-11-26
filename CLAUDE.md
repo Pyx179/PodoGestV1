@@ -79,7 +79,7 @@ Flat module layout: business modules at the root, GUI in `ui/`. Business modules
 - Audit de performance et plan par phases : docs/AUDIT_PERFORMANCE.md (bench: dev/perf/README.md, results summary: dev/perf/resultats/SYNTHESE.md)
 - To Do plan (one step = one conversation, prompts to copy as is): docs/PLAN_TODO.md
 - Handover notes between conversations: `docs\reprise\` (`01_derniers_changements.md` = read first, `02_prochaine_etape.md`, `03_tests_manuels.md`). After each step: autotest, build (`construire_nuitka.ps1`, click OK on the final autotest window), update `docs\reprise\`.
-- Git: local repository (branch `main`, no remote). Commit only when the developer asks. `.gitignore` excludes data, `dist\`, `.venv\`, caches and raw bench results (`dev/perf/resultats/archive/`).
+- Git: branch `main`, remote `origin` = https://github.com/Pyx179/PodoGestV1 (private). Commit and push only when the developer asks. `.gitignore` excludes data, `dist\`, `.venv\`, caches and raw bench results (`dev/perf/resultats/archive/`).
 
 ## Organisation des dossiers
 

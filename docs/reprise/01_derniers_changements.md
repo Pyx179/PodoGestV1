@@ -15,8 +15,10 @@
 | To Do, étapes 3 à 6 | Pas commencées. |
 | `CLAUDE.md` : section « Compactage » | **Ajoutée** (26/11/2026) : ce qu'un résumé de `/compact` doit garder ou jeter. |
 
-- **Git** : dépôt local (branche `main`, pas de remote). Commits : `88827eb` instantané avant réorganisation,
-  `bf35a79` réorganisation, `0e2bf9c` Python 3.12 + autotest, `1904936` retrait des mentions `.venv-3.14`.
+- **Git** : branche `main`, envoyée sur GitHub (`origin` = https://github.com/Pyx179/PodoGestV1, privé ; `git push`
+  suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
+  + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation.
+- **Prochain geste** : test manuel de `03_tests_manuels.md` (prévu par le développeur le 27/11/2026).
   Commiter seulement quand le développeur le demande.
 - **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
 
