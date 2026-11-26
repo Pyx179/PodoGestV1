@@ -1,0 +1,22 @@
+PODOGEST — INSTALLATION
+=======================
+
+1. Copiez le dossier PodoGest complet dans un emplacement de votre choix, par exemple C:\PodoGest
+   ou D:\PodoGest.
+   A EVITER : "C:\Program Files" (ecriture impossible), le Bureau ou "Documents" si OneDrive est actif
+   (la base de donnees ne doit pas etre synchronisee).
+   Si l'emplacement ne convient pas, PodoGest utilise automatiquement C:\Users\<vous>\AppData\Local\PodoGest.
+
+2. Lancez PodoGest.exe (clic droit > Envoyer vers > Bureau pour creer un raccourci).
+
+3. Toutes vos donnees sont rangees a cote de PodoGest.exe :
+     donnees\     base de donnees, pieces jointes, modeles Word, sauvegardes, reglages
+     documents\   documents generes et fichiers de comptabilite
+   Deplacer le dossier PodoGest deplace tout.
+
+4. SAUVEGARDES : elles sont automatiques (Parametres > Sauvegardes). Choisissez de preference un disque
+   externe ou une cle USB comme dossier des sauvegardes.
+
+5. MISE A JOUR : remplacez les fichiers de PodoGest en CONSERVANT les dossiers "donnees" et "documents".
+
+6. En cas de probleme : PodoGest.exe --autotest verifie l'installation (rapport dans %TEMP%\PodoGest_autotest.txt).

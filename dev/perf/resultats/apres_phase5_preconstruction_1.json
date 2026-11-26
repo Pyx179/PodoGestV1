@@ -1,0 +1,22 @@
+{
+ "startup_ms": 965.0,
+ "widgets_apres_demarrage": 175,
+ "preconstruction_ms_par_morceau": {
+  "_assurer_creation": 1694.9,
+  "_assurer_nouvelle_consultation": 192.7,
+  "_assurer_champs_nouvelle_consultation": 673.8,
+  "_assurer_panneau_compta": 166.7,
+  "_assurer_panneau_parametres": 754.0
+ },
+ "preconstruction_ms_max": 1694.9,
+ "preconstruction_ms_total": 3482.1,
+ "widgets_apres_preconstruction": 1807,
+ "ouvrir_creation_premiere_ms": 674.6,
+ "ouvrir_creation_suivantes_ms": 224.1,
+ "ouvrir_nouvelle_consultation_premiere_ms": 768.0,
+ "ouvrir_nouvelle_consultation_suivantes_ms": 162.9,
+ "onglet_comptabilite_premiere_ms": 116.6,
+ "onglet_comptabilite_suivantes_ms": 76.6,
+ "onglet_parametres_premiere_ms": 104.6,
+ "onglet_parametres_suivantes_ms": 126.0
+}

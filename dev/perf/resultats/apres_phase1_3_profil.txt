@@ -1,0 +1,73 @@
+         260826 function calls (243775 primitive calls) in 1.104 seconds
+
+   Ordered by: cumulative time
+   List reduced from 269 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  15901/2    0.849    0.000    1.104    0.552 {method 'call' of '_tkinter.tkapp' objects}
+        1    0.000    0.000    1.104    1.104 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\ctk_tk.py:148(update)
+        1    0.000    0.000    1.104    1.104 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1479(update)
+   531/28    0.002    0.000    1.032    0.037 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2077(__call__)
+      4/1    0.000    0.000    0.539    0.539 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_scrollbar.py:292(set)
+      4/1    0.000    0.000    0.539    0.539 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_scrollbar.py:135(_draw)
+      4/1    0.000    0.000    0.538    0.538 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1483(update_idletasks)
+        1    0.000    0.000    0.491    0.491 D:\PycharmProjects\PodoGest\ui\app.py:713(<lambda>)
+        1    0.000    0.000    0.491    0.491 D:\PycharmProjects\PodoGest\ui\app.py:527(_selection_changee)
+        1    0.000    0.000    0.491    0.491 D:\PycharmProjects\PodoGest\dev\perf\mesures.py:65(charger_compte)
+        1    0.001    0.001    0.491    0.491 D:\PycharmProjects\PodoGest\ui\app.py:798(charger_patient_fiche)
+      123    0.001    0.000    0.334    0.003 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_frame.py:94(_draw)
+      254    0.001    0.000    0.316    0.001 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\draw_engine.py:97(draw_rounded_rect_with_border)
+      254    0.005    0.000    0.314    0.001 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\draw_engine.py:187(__draw_rounded_rect_with_border_font_shapes)
+       54    0.001    0.000    0.231    0.004 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_frame.py:17(__init__)
+     2042    0.014    0.000    0.205    0.000 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\ctk_canvas.py:83(coords)
+     2965    0.008    0.000    0.161    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1816(_configure)
+     2290    0.002    0.000    0.137    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:3110(itemconfigure)
+      145    0.001    0.000    0.131    0.001 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_widget_classes\ctk_base_class.py:182(_update_dimensions_event)
+    100/7    0.000    0.000    0.122    0.017 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_widget_classes\ctk_base_class.py:94(destroy)
+    256/7    0.002    0.000    0.122    0.017 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2793(destroy)
+        3    0.000    0.000    0.119    0.040 D:\PycharmProjects\PodoGest\ui\app.py:774(_afficher_valeurs)
+       66    0.003    0.000    0.097    0.001 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_label.py:25(__init__)
+      864    0.003    0.000    0.087    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2982(_create)
+      576    0.002    0.000    0.084    0.000 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\ctk_canvas.py:73(create_aa_circle)
+
+
+
+
+=== RESIZE ===
+         167524 function calls (153812 primitive calls) in 1.192 seconds
+
+   Ordered by: cumulative time
+   List reduced from 112 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  13003/2    1.016    0.000    1.191    0.596 {method 'call' of '_tkinter.tkapp' objects}
+        1    0.000    0.000    1.191    1.191 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\ctk_tk.py:148(update)
+        1    0.000    0.000    1.191    1.191 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1479(update)
+   738/59    0.004    0.000    0.881    0.015 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2077(__call__)
+     12/2    0.000    0.000    0.864    0.432 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_scrollbar.py:135(_draw)
+     12/2    0.000    0.000    0.862    0.431 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1483(update_idletasks)
+     11/1    0.000    0.000    0.850    0.850 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_scrollbar.py:292(set)
+  191/189    0.001    0.000    0.343    0.002 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_widget_classes\ctk_base_class.py:182(_update_dimensions_event)
+      181    0.001    0.000    0.300    0.002 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\draw_engine.py:97(draw_rounded_rect_with_border)
+      181    0.004    0.000    0.298    0.002 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\draw_engine.py:187(__draw_rounded_rect_with_border_font_shapes)
+     2503    0.019    0.000    0.296    0.000 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\ctk_canvas.py:83(coords)
+       75    0.000    0.000    0.203    0.003 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_entry.py:156(_draw)
+     2049    0.002    0.000    0.151    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:3110(itemconfigure)
+     2071    0.007    0.000    0.150    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1816(_configure)
+     2503    0.005    0.000    0.107    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2975(coords)
+       64    0.001    0.000    0.083    0.001 D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\ctk_frame.py:94(_draw)
+      697    0.017    0.000    0.059    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:1731(_substitute)
+     4401    0.003    0.000    0.029    0.000 C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:3078(find_withtag)
+
+
+
+
+=== ALLOCATIONS (2e lot) ===
+C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2770: size=1613 KiB (+343 KiB), count=8724 (+1866), average=189 B
+C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:116: size=1522 KiB (+327 KiB), count=13026 (+2832), average=120 B
+D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_widget_classes\ctk_base_class.py:62: size=1466 KiB (+305 KiB), count=3608 (+750), average=416 B
+D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\ctk_canvas.py:79: size=703 KiB (+156 KiB), count=1406 (+312), average=512 B
+D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_rendering\ctk_canvas.py:32: size=720 KiB (+155 KiB), count=3414 (+737), average=216 B
+C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2771: size=545 KiB (+117 KiB), count=8724 (+1866), average=64 B
+C:\Users\rafae\AppData\Local\Programs\Python\Python314\Lib\tkinter\__init__.py:2759: size=379 KiB (+86.7 KiB), count=3822 (+837), average=102 B
+D:\PycharmProjects\PodoGest\.venv\Lib\site-packages\customtkinter\windows\widgets\core_widget_classes\ctk_base_class.py:297: size=364 KiB (+79.9 KiB), count=5832 (+1278), average=64 B

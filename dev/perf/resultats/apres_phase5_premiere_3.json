@@ -1,0 +1,12 @@
+{
+ "startup_ms": 964.1,
+ "widgets_apres_demarrage": 175,
+ "ouvrir_creation_premiere_ms": 2379.4,
+ "ouvrir_creation_suivantes_ms": 233.8,
+ "ouvrir_nouvelle_consultation_premiere_ms": 1444.1,
+ "ouvrir_nouvelle_consultation_suivantes_ms": 163.8,
+ "onglet_comptabilite_premiere_ms": 215.2,
+ "onglet_comptabilite_suivantes_ms": 105.1,
+ "onglet_parametres_premiere_ms": 836.0,
+ "onglet_parametres_suivantes_ms": 103.6
+}
