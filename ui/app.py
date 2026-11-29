@@ -2489,7 +2489,8 @@ class App(ctk.CTk):
     # ------------------------------------------------------------------ Documents Word
     def _maj_boutons_fiches(self, consultations):
         """Mémorise les types de consultation du patient ; le bouton « Documents » n'est actif
-        que si au moins une fiche peut être générée."""
+        que si au moins une fiche peut être générée (il faut une consultation, comme pour les
+        attestations et les rapports)."""
         self._types_consultation = {c.get("categorie") for c in consultations}
         possible = any(self._fiche_possible(cle) for cle in documents_fiche())
         self.btn_gen_word.configure(state="normal" if possible else "disabled")
@@ -2498,19 +2499,48 @@ class App(ctk.CTk):
         return DOCUMENTS[cle_doc]["categorie"] in self._types_consultation
 
     def _entrees_menu_fiches(self):
-        """[(clé du document, libellé, actif)] affichés dans le menu « Documents »."""
-        entrees = []
+        """Menu « Documents » de la fiche : [(titre du groupe, [(clé du document, libellé, actif)])].
+        - « Fiches patient » : toujours listées, actives s'il existe une consultation du type ;
+        - « Attestations » et « Rapports » : seulement pour les types de consultation du patient, sur la
+          DERNIÈRE consultation (par date) de ce type, dont la date est rappelée. Une attestation dont la
+          prestation n'est pas payée reste cliquable : `_dialogue_document` affiche alors le refus (même
+          message que dans les détails de la consultation).
+        Calculé au clic (quelques requêtes), pas à chaque affichage de la fiche."""
+        fiches, attestations, rapports = [], [], []
         for cle in documents_fiche():
             actif = self._fiche_possible(cle)
             libelle = DOCUMENTS[cle]["libelle"] + ("" if actif else "  (aucune consultation de ce type)")
-            entrees.append((cle, libelle, actif))
-        return entrees
+            fiches.append((cle, libelle, actif))
+        for categorie in CATEGORIES:
+            if categorie not in self._types_consultation or not self.patient_courant:
+                continue
+            consultation = derniere_consultation(self.patient_courant, categorie)
+            if not consultation:
+                continue
+            date = consultation.get("date_consultation") or "?"
+            for cle in documents_consultation(categorie):
+                libelle = f"{DOCUMENTS[cle]['libelle']} — consultation du {date}"
+                prestation, _, refus = verifier_paiement_attestation(cle, consultation)
+                if prestation:
+                    attestations.append((cle, libelle + ("  (paiement non enregistré)" if refus else ""), True))
+                else:
+                    rapports.append((cle, libelle, True))
+        groupes = [("Fiches patient", fiches)]
+        if attestations:
+            groupes.append(("Attestations", attestations))
+        if rapports:
+            groupes.append(("Rapports", rapports))
+        return groupes
 
     def _menu_fiches(self):
         menu = tk.Menu(self, tearoff=0)
-        for cle, libelle, actif in self._entrees_menu_fiches():
-            menu.add_command(label=libelle, command=lambda c=cle: self.generer_fiche(c),
-                             state="normal" if actif else "disabled")
+        for i, (titre, entrees) in enumerate(self._entrees_menu_fiches()):
+            if i:
+                menu.add_separator()
+            menu.add_command(label=titre, state="disabled")          # titre du groupe
+            for cle, libelle, actif in entrees:
+                menu.add_command(label="    " + libelle, command=lambda c=cle: self.generer_fiche(c),
+                                 state="normal" if actif else "disabled")
         menu.update_idletasks()
         x = self.btn_gen_word.winfo_rootx()
         y = self.btn_gen_word.winfo_rooty() - menu.winfo_reqheight()   # s'ouvre vers le haut (barre en bas)
@@ -2520,7 +2550,9 @@ class App(ctk.CTk):
             menu.grab_release()
 
     def generer_fiche(self, cle_doc):
-        """Fiche patient : données de la fiche + dernière consultation du type du document."""
+        """Document du menu « Documents » de la fiche (fiche patient, attestation ou rapport) : données
+        de la fiche + DERNIÈRE consultation (par date) du type du document. Une attestation non payée est
+        refusée par `_dialogue_document`."""
         if not self.patient_courant:
             messagebox.showwarning("Attention", "Veuillez sélectionner un patient dans la liste.")
             return None

@@ -1169,6 +1169,89 @@ def executer(dossier_donnees, avec_interface=True):
                 "→ « 2 paiements » ; attestation en lecture seule sans doublon ; semelles ajoutées à une "
                 "consultation de soins")
 
+    def menu_documents_fiche():
+        """Bouton « Documents » de la fiche : fiches patient, puis attestations et rapports de la DERNIÈRE
+        consultation (par date) de chaque type du patient. Attestation non payée : listée, refusée au clic
+        (aucun paiement créé) ; attestation payée et rapport : fenêtre ouverte sur la bonne consultation.
+        Patient sans consultation : bouton désactivé."""
+        from tkinter import messagebox
+        from ui.app import App
+        from ui.dialogues import DialogueDocument
+        pid = database.creer_patient_avec_consultation(
+            {"nom": "Menu", "prenom": "Documents", "categorie": "biomeca"},
+            {"date": "05/11/2026", "motif": "Ancienne analyse", "categorie": "biomeca", "donnees": {}})
+        bio = database.creer_consultation(
+            pid, "10/11/2026", "Analyse payée", "biomeca", {},
+            paiement={"date_paiement": "2026-11-10", "type_prestation": "analyse de marche", "prix": 70,
+                      "tva": "exempté", "moyen": "Bancontact"})
+        soins = database.creer_consultation(pid, "12/11/2026", "Soins non payés", "soins", {})
+        vide = database.creer_patient_avec_consultation({"nom": "Sans", "prenom": "Consultation",
+                                                         "categorie": "soins"})
+        remplaces = {n: getattr(messagebox, n) for n in ("showinfo", "showwarning", "showerror", "askyesno")}
+        demarrage = (App._sauvegarde_au_demarrage, App._compta_au_demarrage)
+        avertissements = []
+        messagebox.showwarning = lambda titre, texte, **k: avertissements.append(titre)
+        messagebox.showinfo = messagebox.showerror = lambda *a, **k: "ok"
+        messagebox.askyesno = lambda *a, **k: True
+        App._sauvegarde_au_demarrage = App._compta_au_demarrage = lambda self: None
+        erreurs_tk = []
+        app = App()
+        app.report_callback_exception = lambda typ, val, tb: erreurs_tk.append(val)
+
+        def nb_paiements():
+            return {c: len(database.lister_paiements_consultation(c)) for c in (bio, soins)}
+        try:
+            app.update()
+            app.ouvrir_workspace("Patients")
+            app.liste.selection_set(str(pid))
+            app.update()
+            assert app.patient_courant == pid, "patient non affiché"
+            assert str(app.btn_gen_word.cget("state")) == "normal", "bouton « Documents » désactivé"
+            groupes = dict(app._entrees_menu_fiches())
+            assert list(groupes) == ["Fiches patient", "Attestations", "Rapports"], f"groupes : {list(groupes)}"
+            assert [(c, a) for c, _, a in groupes["Fiches patient"]] == \
+                [("fiche_soins", True), ("fiche_biomeca", True)], f"fiches : {groupes['Fiches patient']}"
+            att = {c: l for c, l, _ in groupes["Attestations"]}
+            assert set(att) == {"attestation_soins", "attestation_marche", "attestation_semelles"}, \
+                f"attestations : {list(att)}"
+            assert "12/11/2026" in att["attestation_soins"] and "non enregistré" in att["attestation_soins"], \
+                "attestation soins : date ou mention « non payée » absente"
+            assert "10/11/2026" in att["attestation_marche"] and "non enregistré" not in att["attestation_marche"], \
+                "attestation marche : pas sur la dernière consultation biomécanique, ou marquée non payée"
+            assert "non enregistré" in att["attestation_semelles"], "attestation semelles : non payée"
+            assert [c for c, _, _ in groupes["Rapports"]] == ["rapport_biomeca"], f"rapports : {groupes['Rapports']}"
+
+            # Attestation soins non payée : refusée, aucun paiement créé
+            avant = nb_paiements()
+            assert app.generer_fiche("attestation_soins") is None, "attestation soins non payée ouverte"
+            assert avertissements[-1:] == ["Paiement non enregistré"], f"refus non affiché : {avertissements}"
+            assert nb_paiements() == avant, "paiement créé par l'attestation"
+
+            # Attestation marche, rapport et fiche : fenêtre ouverte sur la dernière consultation du type
+            for cle, cid in (("attestation_marche", bio), ("rapport_biomeca", bio), ("fiche_soins", soins)):
+                dlg = app.generer_fiche(cle)
+                app.update()
+                assert isinstance(dlg, DialogueDocument), f"{cle} : fenêtre non ouverte"
+                assert dlg.consultation.get("id") == cid, f"{cle} : mauvaise consultation"
+                dlg.destroy()
+            assert nb_paiements() == avant, "paiements changés"
+
+            # Patient sans consultation : bouton désactivé, aucune attestation ni rapport
+            app.liste.selection_set(str(vide))
+            app.update()
+            assert str(app.btn_gen_word.cget("state")) == "disabled", "bouton actif sans consultation"
+            groupes = app._entrees_menu_fiches()
+            assert [t for t, _ in groupes] == ["Fiches patient"] and not any(a for _, _, a in groupes[0][1]), \
+                f"menu sans consultation : {groupes}"
+            assert not erreurs_tk, f"erreur dans un rappel Tk : {erreurs_tk[0]!r}"
+        finally:
+            (App._sauvegarde_au_demarrage, App._compta_au_demarrage) = demarrage
+            for n, f in remplaces.items():
+                setattr(messagebox, n, f)
+            app.destroy()
+        return ("fiches + 3 attestations + rapport de la dernière consultation de chaque type ; non payée → "
+                "refus sans paiement ; fenêtres sur la bonne consultation ; désactivé sans consultation")
+
     # ---- Démarrage (phase 5) : imports différés, écrans construits à la demande, préconstruction
     def imports_differes():
         """openpyxl et python-docx ne sont plus chargés au démarrage (import de l'interface) ; ils le sont
@@ -1406,6 +1489,7 @@ def executer(dossier_donnees, avec_interface=True):
         etape("Documents générés copiés dans la fiche", copie_documents_dans_fiche)
         etape("Paiement ajouté visible partout (statut « Manquant »)", paiements_relus_partout)
         etape("Plusieurs paiements par consultation : attestation, détails, liste", plusieurs_paiements_interface)
+        etape("Bouton « Documents » de la fiche : fiches, attestations, rapports", menu_documents_fiche)
         etape("Écrans construits à la demande", ecrans_a_la_demande)
         etape("Comptabilité automatique et préconstruction des écrans", preconstruction_et_compta_auto)
     else:

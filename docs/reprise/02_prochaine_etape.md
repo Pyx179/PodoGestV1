@@ -1,11 +1,16 @@
 # Prochaine étape
 
-## 1. Valider l'étape 2 (à faire en premier)
+## 1. Bouton « Documents » de la fiche : validé (29/11/2026)
 
-- Build à jour : `dist\PodoGest\PodoGest.exe` et `dist\PodoGest_client.zip` (26/11/2026, 19:09, **Python 3.12.10**),
-  avec le complément « attestations en lecture seule » et la réorganisation des dossiers. L'autotest de l'exe
-  passe (24 étapes, « tout est en ordre »).
-- Faire le test à la main de `03_tests_manuels.md` (7 étapes) avec `dev\lancer_test.bat`.
+Test manuel (8 étapes) réussi, commité et poussé. Passer au point 2. Historique :
+
+- Le test « attestations en lecture seule » est réussi pour les étapes 1 à 6 (29/11/2026). L'étape 7 a conduit
+  à la correction du bouton « Documents » (voir `01_derniers_changements.md`).
+- Build à jour : `dist\PodoGest\PodoGest.exe` et `dist\PodoGest_client.zip` (29/11/2026, 13:13, **Python 3.12.10**).
+  L'autotest de l'exe passe (25 étapes, « tout est en ordre »). Le premier essai avait échoué sur
+  `Rename-Item dist\main.dist` (« Access denied », verrou passager, sans doute l'antivirus) : il suffit de
+  relancer le build.
+- Test à la main de `03_tests_manuels.md` (8 étapes) : réussi.
 - **Si un point échoue :** le décrire dans une nouvelle conversation, en joignant le dossier `docs\reprise\`.
 - **Si tout est bon :** passer au point 2.
 

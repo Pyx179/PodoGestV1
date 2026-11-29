@@ -1,4 +1,4 @@
-# Derniers changements (mis à jour le 26/11/2026)
+# Derniers changements (mis à jour le 29/11/2026)
 
 **À lire en premier dans une nouvelle conversation.** Ensuite : `02_prochaine_etape.md`, puis `03_tests_manuels.md`.
 
@@ -9,7 +9,8 @@
 | Optimisations de performance, phases 1 à 7 (`docs/AUDIT_PERFORMANCE.md`) | **Terminées**, testées à la main. |
 | To Do, étape 1 : bug « consultation toujours ● Manquant » | **Terminée**, test manuel réussi (confirmé par le développeur). |
 | To Do, étape 2 : plusieurs paiements par consultation (un par prestation) + « dernière consultation » par date | **Terminée**, test manuel (10 étapes) réussi. |
-| Étape 2, complément : les attestations ne créent ni ne modifient plus aucun paiement | **Code terminé**, autotest OK (23 étapes). **Test à la main à faire** (`03_tests_manuels.md`, 7 étapes). |
+| Étape 2, complément : les attestations ne créent ni ne modifient plus aucun paiement | **Terminé**. Test à la main : étapes 1 à 6 réussies (29/11/2026). L'étape 7 échouait (voir la ligne suivante). |
+| Bouton « Documents » de la fiche : fiches, attestations, rapports (29/11/2026) | **Terminé**, autotest OK (25 étapes, sources et exe), test manuel (8 étapes) réussi, commité et poussé. |
 | Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
 | To Do, étape 2b (colonne « Prestation ») | **Retirée du plan** (décision du développeur, 26/11/2026) : les paiements fonctionnent, on n'y retouche pas. |
 | To Do, étapes 3 à 6 | Pas commencées. |
@@ -18,9 +19,26 @@
 - **Git** : branche `main`, envoyée sur GitHub (`origin` = https://github.com/Pyx179/PodoGestV1, privé ; `git push`
   suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
   + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation.
-- **Prochain geste** : test manuel de `03_tests_manuels.md` (prévu par le développeur le 27/11/2026).
+- **Prochain geste** : To Do, étape 3 (tri des colonnes), dans une nouvelle conversation (`docs/PLAN_TODO.md`).
   Commiter seulement quand le développeur le demande.
 - **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
+
+---
+
+## Bouton « Documents » de la fiche (29/11/2026)
+
+Test manuel, étape 7 : le bouton « Documents » de la fiche ne proposait que les 2 fiches patient. Une
+attestation ne pouvait donc pas se générer depuis la fiche. Demande du développeur : le bouton doit proposer
+la fiche patient, les attestations et les rapports quand ils existent.
+
+| Fichier | Changement |
+|---|---|
+| `ui/app.py` | `_entrees_menu_fiches()` renvoie maintenant des groupes `[(titre, [(clé, libellé, actif)])]` : « Fiches patient » (comme avant), puis « Attestations » et « Rapports », seulement pour les types de consultation du patient. Chaque entrée porte sur la **dernière consultation (par date) de ce type**, dont la date est affichée (« … — consultation du JJ/MM/AAAA »). Une attestation sans paiement de sa prestation affiche « (paiement non enregistré) ». Elle reste cliquable, et le clic affiche le refus habituel (`_dialogue_document`, même message que dans les détails ; aucun paiement n'est créé). Le calcul se fait au clic, pas à chaque affichage de la fiche (performance). `_menu_fiches` affiche un titre grisé par groupe, avec des séparateurs entre les groupes. `generer_fiche(cle)` reste le seul point d'entrée : il servait déjà pour toute clé de `DOCUMENTS` ; seule sa docstring change. Le bouton est actif dans les mêmes conditions qu'avant (au moins une consultation). |
+| `autotest.py` | Nouvelle étape « Bouton « Documents » de la fiche : fiches, attestations, rapports » (`menu_documents_fiche`). Elle vérifie les groupes et les dates (dernière consultation biomécanique et non la plus ancienne), le refus d'une attestation soins non payée sans paiement créé, l'ouverture de l'attestation marche, du rapport et de la fiche sur la bonne consultation, et le bouton désactivé pour un patient sans consultation. `_menu_fiches` n'est pas appelé, car `tk_popup` bloque sous Windows. |
+
+**Validé par le développeur (29/11/2026)** : l'attestation porte sur la DERNIÈRE consultation du type, même
+si une consultation plus ancienne est payée. Pour une attestation d'une consultation plus ancienne, passer
+par les détails de cette consultation.
 
 ---
 
