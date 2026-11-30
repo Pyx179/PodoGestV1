@@ -1,4 +1,4 @@
-# Derniers changements (mis à jour le 29/11/2026)
+# Derniers changements (mis à jour le 30/11/2026)
 
 **À lire en premier dans une nouvelle conversation.** Ensuite : `02_prochaine_etape.md`, puis `03_tests_manuels.md`.
 
@@ -19,10 +19,12 @@
 
 - **Git** : branche `main`, envoyée sur GitHub (`origin` = https://github.com/Pyx179/PodoGestV1, privé ; `git push`
   suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
-  + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation.
-- **Prochain geste** : 3e test manuel de l'étape 3 (`03_tests_manuels.md`), puis commit si le développeur le
-  demande ; ensuite étape 4 dans une nouvelle conversation (`docs/PLAN_TODO.md`).
-- **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
+  + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation, `a087754` bouton
+  « Documents », `701e275` tri des colonnes (étape 3). Tout est poussé ; rien en attente.
+- **Prochain geste** : étape 4 (page d'accueil et bouton « Nouveau patient »), dans une nouvelle conversation,
+  avec le prompt de `docs/PLAN_TODO.md` copié tel quel.
+- **Build** : à jour, 30/11/2026 12:28, Python 3.12.10, autotest de l'exe OK (26 étapes). Fermer PodoGest avant
+  tout build (sinon le renommage de `dist\main.dist` échoue).
 
 ---
 
