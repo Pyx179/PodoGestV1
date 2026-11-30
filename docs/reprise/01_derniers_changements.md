@@ -13,15 +13,71 @@
 | Bouton « Documents » de la fiche : fiches, attestations, rapports (29/11/2026) | **Terminé**, autotest OK (25 étapes, sources et exe), test manuel (8 étapes) réussi, commité et poussé. |
 | Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
 | To Do, étape 2b (colonne « Prestation ») | **Retirée du plan** (décision du développeur, 26/11/2026) : les paiements fonctionnent, on n'y retouche pas. |
-| To Do, étapes 3 à 6 | Pas commencées. |
+| To Do, étape 3 : tri des colonnes par clic sur l'en-tête (29/11/2026) | **Validée**. 1er et 2e tests manuels réussis ; demandes du développeur faites (colonnes triables réduites, désélection d'un patient, retour à la fiche depuis un formulaire, puis désélection limitée au patient sélectionné et au titre « Patients »). 3e test réussi (sauf la désélection par zone vide, simplifiée ensuite). Autotest OK (26 étapes, sources et exe), build du 30/11/2026 12:28. 4e test manuel réussi. **Validée, commitée et poussée.** |
+| To Do, étapes 4 à 6 | Pas commencées. |
 | `CLAUDE.md` : section « Compactage » | **Ajoutée** (26/11/2026) : ce qu'un résumé de `/compact` doit garder ou jeter. |
 
 - **Git** : branche `main`, envoyée sur GitHub (`origin` = https://github.com/Pyx179/PodoGestV1, privé ; `git push`
   suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
   + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation.
-- **Prochain geste** : To Do, étape 3 (tri des colonnes), dans une nouvelle conversation (`docs/PLAN_TODO.md`).
-  Commiter seulement quand le développeur le demande.
+- **Prochain geste** : 3e test manuel de l'étape 3 (`03_tests_manuels.md`), puis commit si le développeur le
+  demande ; ensuite étape 4 dans une nouvelle conversation (`docs/PLAN_TODO.md`).
 - **Build** : refait en Python 3.12 le 26/11/2026 à 19:09 (voir `02_prochaine_etape.md`, point 1).
+
+---
+
+## To Do, étape 3 — Tri des colonnes par clic sur l'en-tête (29/11/2026)
+
+Certaines colonnes des tableaux (`ttk.Treeview`) se trient par clic sur l'en-tête. 1er clic : dates
+décroissantes, texte A→Z ; 2e clic : inverse ; ▲/▼ dans l'en-tête trié. Valeur vide ou invalide toujours en
+dernier. Le tri est gardé après rafraîchissement, recherche, filtre ou changement de mois, jusqu'à la fermeture
+de l'application (pas enregistré). Sans clic, chaque liste garde son ordre d'avant.
+
+**Colonnes triables (décision du développeur après le 1er test manuel, 29/11/2026 : « il y a certaines listes
+qui n'ont pas forcément besoin d'être triées »)** :
+
+| Tableau | Triables | NON triables |
+|---|---|---|
+| Patients | Nom, Catégorie | — |
+| Consultations | Date, Patient, Type | Paiement, Motif |
+| Historique | Date et heure, Patient | Action, Changements effectués |
+| Comptabilité, paiements du mois | Date, Patient, Type | Prix, TVA, Moyen de paiement |
+| Comptabilité, sans paiement | Consultation du, Patient, Type | Motif |
+| Fichiers du patient | **aucune** (tri retiré) | toutes |
+
+**Désélection d'un patient (demandes du développeur, après les 1er et 2e tests)** : pour qu'un tri puisse
+rester sur un patient ou non. Déclencheurs (simplifiés après le 3e test, décision du développeur : « pour
+dé sélectionner il faut réappuyer sur le patient dans la liste, ou uniquement dans la partie vide au dessus de la
+barre de recherche ») : recliquer sur le patient sélectionné, cliquer dans la bande du titre « Patients »
+(au-dessus de la recherche), ou Échap (gardé). Plus de désélection par un clic sous les noms, dans les marges ou
+autour de « Supprimer ». La fiche à droite n'est pas concernée.
+- Fiche en lecture : plus aucun patient sélectionné, fiche vidée (« Sélectionnez un patient dans la liste »).
+- Formulaire ouvert (« Modifier la fiche » ou consultation) : confirmation si une saisie est en cours (« Non » :
+  saisie intacte), puis **retour à SA fiche en lecture**, le patient restant sélectionné (décision du développeur :
+  « on revient à sa fiche plutôt que "Sélectionnez un patient" »).
+Un tri avec un patient sélectionné garde sa ligne visible ; sans sélection, la liste remonte en haut.
+
+| Fichier | Changement |
+|---|---|
+| `ui/components.py` | Nouvel outil : `activer_tri(arbre, types, tri_initial=None)` (types `"date"`, `"dateheure"`, `"texte"` ; seules ces colonnes reçoivent une commande d'en-tête), `reappliquer_tri(arbre)` (ne fait rien sans tri choisi), `trier(arbre)`, `tri_courant(arbre)`. Clés : `_cle_date` (`JJ/MM/AAAA` [`HH:MM`]), `_cle_texte` (sans accents via `unicodedata`, `casefold`). État dans `arbre._podo_tri`. **Fluidité** : valeurs d'une colonne lues en UN appel Tcl (`apply`, `_TCL_LIRE_COLONNE`), nouvel ordre posé en UN appel (`set_children`), clé calculée une fois par valeur distincte ; les lignes ne sont ni recréées ni modifiées (sélection, tags, valeurs intacts). Tri stable. |
+| `ui/app.py` | Tri branché sur Patients, Consultations, Historique (colonnes ci-dessus). `reappliquer_tri` à la fin de `rafraichir_liste` (avant la resélection et le `see`), `rafraichir_consultations`, `rafraichir_historique`. Désélection : `_clic_liste_patients` (lié à `<Button-1>` de la liste ; ne réagit qu'à un clic sur une cellule de la ligne sélectionnée ; en-têtes, autres lignes et zone vide : comportement normal) ; `_clic_haut_colonne_patients` (`<Button-1>`, `add="+"`, sur le cadre `gauche` et le titre) : désélection seulement si le clic est au-dessus du champ de recherche (`winfo_rooty`) ; `deselectionner_patient` (aussi lié à `<Escape>`) : `_confirmer_abandon`, puis formulaire ouvert → `charger_patient_fiche()` du même patient ; sinon sélection retirée, `charger_patient_fiche()` sans sélection (formulaire fermé, boutons de lecture remis), puis `_vider_fiche`. `_vider_fiche()` : nouveau, extrait de `rafraichir_liste` (même code qu'avant). |
+| `ui/comptabilite.py` | Tri sur les deux listes (colonnes ci-dessus). `reappliquer_tri` dans `rafraichir` et `_rafraichir_manquants`. |
+| `ui/fichiers.py` | **Inchangé** (le tri y a été ajouté puis retiré). |
+| `autotest.py` | Nouvelle étape « Tri des colonnes par clic sur l'en-tête » (`tri_colonnes`) : outil seul (date déc./crois. avec vide et invalide en dernier, texte accentué, flèches, en-tête non triable intact, sélection et tag conservés, tri gardé après remplissage), Consultations (après rafraîchissement et recherche, tag « manquant »), Patients, Comptabilité (dates), colonnes triables exactes de chaque tableau (aucune dans les fichiers), désélection (clic sur le patient sélectionné, tri sans resélection, clic sur un autre patient non bloqué, formulaire de consultation → retour à la fiche, modification en cours : « Non » garde la saisie et « Oui » revient à la fiche, clic dans la marge, sous le bouton ou sous les lignes sans effet, clic sur la bande du titre, Échap). |
+
+**Mesure** (Python 3.12.10, copie de la base du banc, 7 343 consultations, médiane de 9, affichage compris),
+faite avant la réduction des colonnes : clic de tri dans Consultations **≈ 33 ms** (date 34,9 ; patient 35,0) ;
+objectif < 100 ms tenu. Patients (800) : 7,7 ms. Rafraîchir Consultations : 177 ms sans tri, 217 ms avec un tri
+actif. Avant la mémorisation des clés : 44 à 48 ms par clic. Script de mesure ponctuel (non versionné) : il
+copiait uniquement `podo_gest.db` du modèle `D:\PodoGest_donnees\bench` dans `%TEMP%`, sans toucher au modèle.
+
+**Choix validés par le développeur (29/11/2026)** : Historique trié sur les 100 lignes affichées (limite de
+`lister_historique` inchangée) ; pas de tri initial imposé.
+
+Écarté : trier les données en Python avant l'insertion, parce que le gain (≈ 12 ms : lecture Tcl + `set_children`)
+ne vaut pas de restructurer les fonctions de remplissage. Écarté (décision du développeur) : tri des prix, TVA,
+moyens, motifs, paiements, actions, changements et de tout le tableau des fichiers ; types `nombre` / `taille` et
+tri par groupes supprimés de l'outil en conséquence.
 
 ---
 

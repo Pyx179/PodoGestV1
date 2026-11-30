@@ -22,6 +22,7 @@ from config import (
     NEUTRAL_HOVER, SUCCESS, TAUX_TVA, TEXT,
 )
 from logs import FICHIER_JOURNAL, journaliser_exception
+from .components import activer_tri, reappliquer_tri
 from .paiement import BlocPaiement
 
 LOG = logging.getLogger("podogest")
@@ -82,6 +83,7 @@ class PanneauCompta(ctk.CTkFrame):
         self.liste.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=8)
         defil.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
         self.liste.bind("<Double-1>", lambda e: self.modifier())
+        activer_tri(self.liste, {"date": "date", "patient": "texte", "type": "texte"})
 
         # --- ligne 4 : actions sur les encaissements
         bas = ctk.CTkFrame(self, fg_color=BG)
@@ -128,6 +130,7 @@ class PanneauCompta(ctk.CTkFrame):
         self._bouton(self.boutons_manquants, "Renseigner le paiement", self.regulariser, ACCENT, ACCENT_HOVER,
                      "white").pack()
         self.liste_manquants.bind("<Double-1>", lambda e: self.voir_consultation_manquante())
+        activer_tri(self.liste_manquants, {"date": "date", "patient": "texte", "type": "texte"})
         self._ids_manquants = {}
 
         self.combo_mois.configure(command=lambda v: self.rafraichir())
@@ -167,6 +170,7 @@ class PanneauCompta(ctk.CTkFrame):
                 compta.iso_vers_fr(p["date_paiement"]), p["patient_nom"], p["type_prestation"],
                 compta.formater_prix(p["prix"]), p["tva"], p["moyen"]))
             self._ids[iid] = p["id"]
+        reappliquer_tri(self.liste)
 
         r = compta.resume(paiements)
         euros = compta.formater_prix
@@ -210,6 +214,7 @@ class PanneauCompta(ctk.CTkFrame):
                 c.get("date_consultation") or "", patient, CATEGORIES.get(c.get("categorie") or "", ""),
                 c.get("motif") or "Non spécifié"))
             self._ids_manquants[iid] = c
+        reappliquer_tri(self.liste_manquants)
         nom_du_mois = self._nom_mois((annee, mois))
         if manquantes:
             self.titre_manquants.configure(

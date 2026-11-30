@@ -1,8 +1,20 @@
 # Prochaine étape
 
+## 0. To Do, étape 3 (tri des colonnes) : validée (30/11/2026)
+
+- Codée. Tests manuels 1 à 3 réussis. Dernière demande du développeur : désélection seulement en recliquant
+  sur le patient sélectionné ou dans la bande du titre « Patients » (au-dessus de la recherche) ; Échap gardé.
+  Autotest OK (26 étapes, sources). Détails : `01_derniers_changements.md`.
+- Build à jour : `dist\PodoGest\PodoGest.exe` et `dist\PodoGest_client.zip` (30/11/2026, 12:28, Python 3.12.10).
+  L'autotest de l'exe passe (26 étapes, « tout est en ordre »). Le renommage `dist\main.dist` avait échoué parce
+  que PodoGest était ouvert : **fermer l'app avant tout build**.
+- 4e test à la main (`03_tests_manuels.md`, 5 étapes) : réussi.
+- Commitée et poussée (30/11/2026).
+- Ensuite : étape 4 (page d'accueil), dans une nouvelle conversation.
+
 ## 1. Bouton « Documents » de la fiche : validé (29/11/2026)
 
-Test manuel (8 étapes) réussi, commité et poussé. Passer au point 2. Historique :
+Test manuel (8 étapes) réussi, commité et poussé. Historique :
 
 - Le test « attestations en lecture seule » est réussi pour les étapes 1 à 6 (29/11/2026). L'étape 7 a conduit
   à la correction du bouton « Documents » (voir `01_derniers_changements.md`).
@@ -19,12 +31,12 @@ Test manuel (8 étapes) réussi, commité et poussé. Passer au point 2. Histori
 L'étape 2b (colonne « Prestation ») est **retirée** : les paiements fonctionnent, on n'y retouche pas.
 
 Étapes restantes, une par **nouvelle conversation** (copier tel quel le prompt de l'étape) :
-- 3 — Tri des colonnes par clic sur l'en-tête ;
+- 3 — Tri des colonnes par clic sur l'en-tête : **validée** (point 0) ;
 - 4 — Page d'accueil (4 boutons) et bouton « Nouveau patient » dans la liste ;
 - 5 — Section « Développeur » dans Paramètres (mot de passe) ;
 - 6 — « Effacer la base » (dans la section Développeur).
 
-Ordre : 3 et 4 quand on veut ; **5 avant 6**.
+Prochaine : **4**. Ordre : **5 avant 6**.
 
 ## Rappels
 

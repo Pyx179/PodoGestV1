@@ -1262,6 +1262,231 @@ def executer(dossier_donnees, avec_interface=True):
             raise AssertionError(f"chargé(s) au démarrage : {charges}")
         return "openpyxl et docx non chargés par « import ui.app »"
 
+    # ---- To Do, étape 3 : tri des colonnes par clic sur l'en-tête
+    def tri_colonnes():
+        """Outil `ui.components.activer_tri` : dates (vide/invalide en dernier), texte sans accents ni
+        majuscules ; 1er clic / 2e clic ; flèches ; sélection et tags conservés ; tri gardé après un nouveau
+        remplissage. Puis : seules les colonnes choisies par le développeur sont triables (aucune dans les
+        fichiers) ; désélection d'un patient (clic sur le patient sélectionné, Échap)."""
+        import time
+        import tkinter as tk
+        from tkinter import ttk
+        from ui import components
+        from ui.app import App
+        retablir = _sans_dialogues()
+        demarrage = (App._sauvegarde_au_demarrage, App._compta_au_demarrage)
+        App._sauvegarde_au_demarrage = App._compta_au_demarrage = lambda self: None
+        erreurs = []
+        app = App()
+        app.report_callback_exception = lambda typ, val, tb: erreurs.append(val)
+
+        def ordre(arbre):
+            return list(arbre.get_children())
+
+        def valeurs(arbre, col):
+            return [arbre.set(i, col) for i in arbre.get_children()]
+
+        def cliquer(arbre, col):
+            components._cliquer_entete(arbre, col)
+            app.update_idletasks()
+
+        def triables(arbre):
+            return {c for c in arbre["columns"] if arbre.heading(c, "command")}
+
+        try:
+            app.update()
+            # 1. L'outil seul
+            fen = tk.Toplevel(app)
+            arbre = ttk.Treeview(fen, columns=("date", "nom", "prix"), show="headings")
+            for col in ("date", "nom", "prix"):
+                arbre.heading(col, text=col.capitalize())
+            donnees = [("a", "05/03/2026", "Zoé", "35 €"), ("b", "", "élise", "9,50 €"),
+                       ("c", "28/12/2025", "Eric", "120 €"), ("d", "1/1/2027", "émile", "exempté"),
+                       ("e", "31/02/x", "Adam", "1 234,50 €")]
+
+            def remplir():
+                arbre.delete(*arbre.get_children())
+                for iid, *vals in donnees:
+                    arbre.insert("", "end", iid=iid, values=vals, tags=("manquant",) if iid == "b" else ())
+                components.reappliquer_tri(arbre)
+            remplir()
+            components.activer_tri(arbre, {"date": "date", "nom": "texte"})
+            assert ordre(arbre) == list("abcde"), "ordre modifié sans clic"
+            assert triables(arbre) == {"date", "nom"}, f"colonnes triables : {triables(arbre)}"
+            arbre.selection_set("c")
+            cliquer(arbre, "date")
+            assert ordre(arbre) == list("dacbe"), f"date décroissante : {ordre(arbre)}"
+            assert arbre.heading("date", "text") == "Date ▼" and arbre.heading("nom", "text") == "Nom"
+            cliquer(arbre, "date")
+            assert ordre(arbre) == list("cadbe"), f"date croissante (vides en dernier) : {ordre(arbre)}"
+            assert arbre.heading("date", "text") == "Date ▲"
+            remplir()                                       # nouveau remplissage : tri conservé
+            assert ordre(arbre) == list("cadbe"), f"tri perdu après remplissage : {ordre(arbre)}"
+            arbre.selection_set("c")
+            cliquer(arbre, "nom")
+            assert ordre(arbre) == list("ebdca"), f"texte A→Z sans accents : {ordre(arbre)}"
+            assert arbre.heading("date", "text") == "Date" and arbre.heading("nom", "text") == "Nom ▲"
+            assert arbre.heading("prix", "text") == "Prix", "en-tête non triable modifié"
+            assert arbre.selection() == ("c",), "sélection perdue"
+            assert arbre.item("b", "tags") == ("manquant",), "tag perdu"
+            fen.destroy()
+
+            # 2. Onglet Consultations : date décroissante puis croissante, conservée après rafraîchissement et recherche
+            pid = database.creer_patient_avec_consultation(
+                {"nom": "Tritest", "prenom": "Élodie", "categorie": "soins"},
+                {"date": "03/02/2026", "motif": "Tri", "categorie": "soins", "donnees": {}})
+            for date_c in ("15/11/2026", "01/01/2024", "20/06/2026"):
+                database.creer_consultation(pid, date_c, "Tri", "soins", {})
+            app.ouvrir_workspace("Consultations")
+            app.update()
+            liste = app.liste_consultations
+            t0 = time.perf_counter()
+            cliquer(liste, "date")
+            duree = (time.perf_counter() - t0) * 1000
+            cles = [components._cle_date(v) for v in valeurs(liste, "date")]
+            valides = [k for k in cles if k is not None]
+            assert valides == sorted(valides, reverse=True) and cles[:len(valides)] == valides, \
+                "Consultations : date non décroissante"
+            cliquer(liste, "date")
+            cles = [components._cle_date(v) for v in valeurs(liste, "date")]
+            valides = [k for k in cles if k is not None]
+            assert valides == sorted(valides), "Consultations : date non croissante"
+            app.rafraichir_consultations()
+            assert [components._cle_date(v) for v in valeurs(liste, "date")] == cles, "tri perdu (rafraîchir)"
+            assert liste.heading("date", "text").endswith("▲"), "flèche perdue après rafraîchissement"
+            app.recherche_consultations.insert(0, "Tritest")
+            app.rafraichir_consultations()
+            assert valeurs(liste, "date") == ["01/01/2024", "03/02/2026", "20/06/2026", "15/11/2026"], \
+                f"tri perdu après recherche : {valeurs(liste, 'date')}"
+            app.recherche_consultations.delete(0, "end")
+            app.rafraichir_consultations()
+            manquants = [i for i in liste.get_children() if "manquant" in liste.item(i, "tags")]
+            assert manquants, "tag « manquant » perdu"
+
+            # 3. Patients : texte A→Z puis Z→A, conservé après rafraîchissement
+            app.ouvrir_workspace("Patients")
+            app.update()
+            cliquer(app.liste, "nom")
+            noms = [components._cle_texte(v) for v in valeurs(app.liste, "nom")]
+            assert noms == sorted(noms), "Patients : noms non triés A→Z"
+            cliquer(app.liste, "nom")
+            app.rafraichir_liste(recharger_fiche=False)
+            noms = [components._cle_texte(v) for v in valeurs(app.liste, "nom")]
+            assert noms == sorted(noms, reverse=True), "Patients : tri Z→A perdu après rafraîchissement"
+
+            # 4. Comptabilité : date croissante puis décroissante, conservée après rafraîchissement
+            for jour in ("12", "03", "25"):
+                database.creer_consultation(
+                    pid, f"{jour}/11/2026", "Tri compta", "soins", {},
+                    paiement={"date_paiement": f"2026-11-{jour}", "type_prestation": "soins pédicurie",
+                              "prix": 35, "tva": "exempté", "moyen": "Espèces"})
+            app._assurer_panneau_compta()
+            compta_ui = app.panneau_compta
+            compta_ui.choisir_mois(2026, 11)
+            cliquer(compta_ui.liste, "date")
+            dates = [components._cle_date(v) for v in valeurs(compta_ui.liste, "date")]
+            assert len(dates) >= 3 and dates == sorted(dates, reverse=True), "Comptabilité : dates non décroissantes"
+            compta_ui.rafraichir()
+            assert [components._cle_date(v) for v in valeurs(compta_ui.liste, "date")] == dates, \
+                "Comptabilité : tri perdu après rafraîchissement"
+
+            # 5. Colonnes triables : seulement celles choisies par le développeur ; aucune dans les fichiers
+            app.ouvrir_workspace("Patients")
+            app.liste.selection_set(str(pid))
+            app.update()
+            app.ouvrir_fichiers()
+            app.update()
+            attendu = {"patients": (app.liste, {"nom", "cat"}),
+                       "consultations": (liste, {"date", "patient", "categorie"}),
+                       "historique": (app.liste_historique, {"date", "patient"}),
+                       "compta": (compta_ui.liste, {"date", "patient", "type"}),
+                       "compta manquants": (compta_ui.liste_manquants, {"date", "patient", "type"}),
+                       "fichiers": (app.panneau_fichiers.arbre, set())}
+            ecarts = {n: triables(t) for n, (t, cols) in attendu.items() if triables(t) != cols}
+            assert not ecarts, f"colonnes triables inattendues : {ecarts}"
+            app._fermer_panneau_fichiers()
+            app.update()
+
+            # 6. Désélection d'un patient : la fiche se vide ; un tri ne resélectionne rien
+            assert app.patient_courant == pid, "patient non sélectionné"
+            app.liste.update()
+            app.liste.see(str(pid))
+            app.update()
+            x, y, _, h = app.liste.bbox(str(pid), "nom")
+            assert app._clic_liste_patients(type("E", (), {"x": x + 5, "y": y + h // 2})()) == "break", \
+                "clic sur le patient sélectionné non intercepté"
+            app.update()
+            assert not app.liste.selection() and app.patient_courant is None and app._fiche_affichee is None, \
+                "patient non désélectionné"
+            assert app.titre_fiche.cget("text") == "Sélectionnez un patient dans la liste", "fiche non vidée"
+            cliquer(app.liste, "nom")
+            app.rafraichir_liste(recharger_fiche=False)
+            app.update()
+            assert not app.liste.selection() and app.patient_courant is None, "patient resélectionné après tri"
+            autre = ordre(app.liste)[0]
+            x, y, _, h = app.liste.bbox(autre, "nom")
+            assert app._clic_liste_patients(type("E", (), {"x": x + 5, "y": y + h // 2})()) is None, \
+                "clic sur un autre patient bloqué"
+            app.liste.selection_set(str(pid))
+            app.update()
+            assert app.patient_courant == pid, "resélection impossible"
+            # Formulaire ouvert : retour à SA fiche en lecture (patient toujours sélectionné), pas de désélection
+            app.ouvrir_formulaire_consultation()            # formulaire ouvert, rien saisi
+            app.update()
+            assert app._mode_consultation, "formulaire de consultation non ouvert"
+            app.deselectionner_patient()
+            app.update()
+            assert not app._mode_consultation and not app.btn_sauver_cons.winfo_ismapped(), \
+                "formulaire resté ouvert"
+            assert app.liste.selection() == (str(pid),) and app.patient_courant == pid \
+                and app._fiche_affichee == pid, "pas de retour à la fiche du patient après le formulaire"
+            from tkinter import messagebox
+            app.activer_mode_edition()
+            app.update()
+            saisie = App._saisie_en_cours
+            App._saisie_en_cours = lambda self: True        # modification en cours (simulée)
+            try:
+                messagebox.askyesno = lambda *a, **k: False  # « Non » : on reste dans le formulaire
+                app.deselectionner_patient()
+                assert app._mode_edition and app.patient_courant == pid, "saisie abandonnée malgré « Non »"
+                messagebox.askyesno = lambda *a, **k: True   # « Oui » : retour à la fiche en lecture
+                app.deselectionner_patient()
+            finally:
+                App._saisie_en_cours = saisie
+                messagebox.askyesno = lambda *a, **k: False
+            app.update()
+            assert not app._mode_edition and app.patient_courant == pid and app._fiche_affichee == pid \
+                and app.liste.selection() == (str(pid),), "modification annulée : pas de retour à la fiche"
+
+            # Fiche en lecture : seuls le patient sélectionné et la bande du titre « Patients » désélectionnent
+            colonne = app.saisie_recherche.master._canvas   # fond de la colonne de la liste
+            app.liste.master._canvas.event_generate("<Button-1>", x=1, y=1)   # marge autour de la liste
+            colonne.event_generate("<Button-1>", x=20, y=colonne.winfo_height() - 3)  # sous le bouton
+            vide = app.liste.winfo_height() - 3             # sous les lignes de la liste
+            if not app.liste.identify_row(vide):
+                assert app._clic_liste_patients(type("E", (), {"x": 20, "y": vide})()) is None, \
+                    "zone vide de la liste interceptée"
+            app.update()
+            assert app.liste.selection() == (str(pid),) and app.patient_courant == pid, \
+                "désélection par un clic hors du titre"
+            colonne.event_generate("<Button-1>", x=20, y=3)  # bande du titre, au-dessus de la recherche
+            app.update()
+            assert not app.liste.selection() and app.patient_courant is None, "titre : pas de désélection"
+            app.liste.selection_set(str(pid))
+            app.update()
+            app.liste.focus_set()                           # comme après un clic sur le patient
+            app.liste.event_generate("<Escape>")
+            app.update()
+            assert not app.liste.selection() and app.patient_courant is None, "Échap ne désélectionne pas"
+            assert not erreurs, f"erreur dans un rappel Tk : {erreurs[0]!r}"
+            nb = len(liste.get_children())
+        finally:
+            (App._sauvegarde_au_demarrage, App._compta_au_demarrage) = demarrage
+            retablir()
+            app.destroy()
+        return (f"dates, texte accentué, flèches ; colonnes triables choisies (aucune dans les fichiers) ; "
+                f"désélection d'un patient ; tri des {nb} consultations : {duree:.0f} ms")
+
     def _sans_dialogues():
         """Boîtes de dialogue neutralisées ; retourne de quoi les rétablir."""
         from tkinter import messagebox
@@ -1492,6 +1717,7 @@ def executer(dossier_donnees, avec_interface=True):
         etape("Bouton « Documents » de la fiche : fiches, attestations, rapports", menu_documents_fiche)
         etape("Écrans construits à la demande", ecrans_a_la_demande)
         etape("Comptabilité automatique et préconstruction des écrans", preconstruction_et_compta_auto)
+        etape("Tri des colonnes par clic sur l'en-tête", tri_colonnes)
     else:
         lignes.append("IGNORÉ  Interface graphique")
         lignes.append("IGNORÉ  Opérations en arrière-plan")

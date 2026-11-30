@@ -3,6 +3,7 @@ Composants graphiques réutilisables (Champs de formulaire) pour PodoGest.
 """
 
 import os
+import unicodedata
 import tkinter as tk
 
 import customtkinter as ctk
@@ -636,3 +637,128 @@ class BarreSections(ctk.CTkFrame):
     def regler(self, ouvertes):
         if self._conteneur is not None:
             regler_sections(self._conteneur, ouvertes)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tri des tableaux (ttk.Treeview) par clic sur l'en-tête
+# ---------------------------------------------------------------------------------------------------------------
+# Fluidité : les valeurs d'une colonne sont lues en UN appel Tcl (et non un appel par ligne), et le nouvel ordre
+# est posé en UN appel (`set_children`) ; les lignes ne sont ni recréées ni modifiées : sélection, tags et
+# valeurs restent intacts. Sans tri choisi, `reappliquer_tri` ne fait rien (aucun coût ajouté aux listes).
+# Seules les colonnes données à `activer_tri` sont triables (choix du développeur : pas les prix, motifs…).
+
+# Lecture groupée : liste plate « iid valeur iid valeur … » des éléments de 1er niveau, pour une colonne.
+_TCL_LIRE_COLONNE = "{w c} {set r {}; foreach i [$w children {}] {lappend r $i [$w set $i $c]}; return $r}"
+
+FLECHE_DECROISSANT, FLECHE_CROISSANT = " ▼", " ▲"
+
+
+def _cle_texte(valeur):
+    """Texte comparé sans accents ni majuscules ; vide -> None (toujours en dernier)."""
+    texte = str(valeur).strip()
+    if not texte:
+        return None
+    if not texte.isascii():
+        texte = "".join(c for c in unicodedata.normalize("NFKD", texte) if not unicodedata.combining(c))
+    return texte.casefold()
+
+
+def _cle_date(valeur):
+    """« JJ/MM/AAAA » ou « JJ/MM/AAAA HH:MM » -> (a, m, j, h, min) ; vide ou invalide -> None."""
+    texte = str(valeur).strip()
+    try:
+        date, _, heure = texte.partition(" ")
+        j, m, a = date.split("/")
+        j, m, a = int(j), int(m), int(a)
+        h, mi = (int(x) for x in heure.strip().split(":")[:2]) if heure.strip() else (0, 0)
+    except ValueError:
+        return None
+    if not (1 <= j <= 31 and 1 <= m <= 12 and a > 0 and 0 <= h <= 23 and 0 <= mi <= 59):
+        return None
+    return a, m, j, h, mi
+
+
+_CLES_TRI = {"texte": _cle_texte, "date": _cle_date, "dateheure": _cle_date}
+
+
+def activer_tri(arbre, types, tri_initial=None):
+    """Rend les colonnes de `types` ({colonne: "date"|"dateheure"|"texte"}) triables par clic sur leur en-tête.
+    1er clic : dates décroissantes, texte A→Z ; 2e clic : inverse ; autre colonne : nouveau tri. Valeur vide
+    ou invalide toujours en dernier. ▲/▼ dans l'en-tête trié. Les autres colonnes ne réagissent pas au clic.
+
+    `tri_initial` = (colonne, décroissant) appliqué dès le premier remplissage.
+    Après chaque remplissage de la liste, appeler `reappliquer_tri(arbre)`."""
+    inconnus = set(types.values()) - set(_CLES_TRI)
+    if inconnus:
+        raise ValueError(f"type de tri inconnu : {sorted(inconnus)}")
+    arbre._podo_tri = {"types": dict(types), "col": None, "desc": False,
+                       "entetes": {col: arbre.heading(col, "text") for col in types}}
+    for col in types:
+        arbre.heading(col, command=lambda c=col: _cliquer_entete(arbre, c))
+    if tri_initial:
+        etat = arbre._podo_tri
+        etat["col"], etat["desc"] = tri_initial
+        _maj_entetes(arbre)
+
+
+def _cliquer_entete(arbre, col):
+    etat = arbre._podo_tri
+    if etat["col"] == col:
+        etat["desc"] = not etat["desc"]
+    else:
+        etat["col"], etat["desc"] = col, etat["types"][col] != "texte"
+    _maj_entetes(arbre)
+    trier(arbre)
+    selection = arbre.selection()
+    if selection:
+        arbre.see(selection[0])                # on reste sur la ligne sélectionnée
+    else:
+        arbre.yview_moveto(0)                  # rien de sélectionné : retour en haut de la liste
+
+
+def _maj_entetes(arbre):
+    etat = arbre._podo_tri
+    for col, texte in etat["entetes"].items():
+        if col == etat["col"]:
+            texte += FLECHE_DECROISSANT if etat["desc"] else FLECHE_CROISSANT
+        arbre.heading(col, text=texte)
+
+
+def tri_courant(arbre):
+    """(colonne, décroissant) du tri actif, ou None."""
+    etat = getattr(arbre, "_podo_tri", None)
+    if not etat or not etat["col"]:
+        return None
+    return etat["col"], etat["desc"]
+
+
+def reappliquer_tri(arbre):
+    """À appeler après avoir (re)rempli la liste : réapplique le tri courant (rien s'il n'y en a pas)."""
+    if tri_courant(arbre):
+        trier(arbre)
+
+
+def trier(arbre):
+    """Réordonne les éléments de 1er niveau selon le tri courant (tri stable : à égalité, l'ordre de
+    remplissage est conservé ; valeurs vides ou invalides en dernier, dans l'ordre de remplissage)."""
+    etat = getattr(arbre, "_podo_tri", None)
+    if not etat or not etat["col"]:
+        return
+    col, desc = etat["col"], etat["desc"]
+    plat = arbre.tk.splitlist(arbre.tk.call("apply", _TCL_LIRE_COLONNE, str(arbre), col))
+    if len(plat) < 4:
+        return                                   # 0 ou 1 ligne : rien à trier
+    cle = _CLES_TRI[etat["types"][col]]
+    valides, invalides = [], []
+    deja_vues = {}                                # valeurs répétées (dates, noms…) : clé calculée une fois
+    for i in range(0, len(plat), 2):
+        iid, valeur = plat[i], plat[i + 1]
+        k = deja_vues.get(valeur, deja_vues)
+        if k is deja_vues:
+            k = deja_vues[valeur] = cle(valeur)
+        if k is None:
+            invalides.append(iid)
+        else:
+            valides.append((k, iid))
+    valides.sort(key=lambda kv: kv[0], reverse=desc)
+    arbre.set_children("", *[iid for _, iid in valides], *invalides)

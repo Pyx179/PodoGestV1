@@ -38,7 +38,8 @@ from word_generator import ouvrir_dossier
 import stockage
 import sauvegarde
 from .components import (
-    BarreSections, CadreLeger, CarteAccueil, ChampUI, LibelleLeger, SectionRepliable, regrouper_maj_barre,
+    BarreSections, CadreLeger, CarteAccueil, ChampUI, LibelleLeger, SectionRepliable, activer_tri,
+    reappliquer_tri, regrouper_maj_barre,
 )
 from .dialogues import DialogueDocument, verifier_paiement_attestation
 from .comptabilite import PanneauCompta
@@ -591,6 +592,56 @@ class App(ctk.CTk):
         self._mode_consultation = False
         return True
 
+    def _clic_liste_patients(self, event):
+        """Clic dans la liste des patients : sur le patient déjà sélectionné, il désélectionne (voir
+        deselectionner_patient). Tout le reste (en-têtes, autres lignes, zone vide) garde son comportement."""
+        if self.liste.identify_region(event.x, event.y) != "cell":
+            return None
+        ligne = self.liste.identify_row(event.y)
+        if not ligne or ligne not in self.liste.selection():
+            return None                                  # autre patient : sélection normale
+        self.liste.focus_set()                           # Échap fonctionne ensuite
+        self.deselectionner_patient()
+        return "break"
+
+    def _clic_haut_colonne_patients(self, event):
+        """Clic dans la colonne de la liste : désélection seulement dans la bande au-dessus du champ de
+        recherche (titre « Patients » et ses marges)."""
+        y = event.widget.winfo_rooty() + event.y
+        if y < self.saisie_recherche.winfo_rooty():
+            self.deselectionner_patient()
+
+    def deselectionner_patient(self):
+        """Clic sur le patient sélectionné, dans la bande au-dessus de la recherche (titre « Patients »), ou Échap.
+        - fiche en lecture : plus aucun patient sélectionné, fiche vidée ;
+        - formulaire ouvert (modification de la fiche, consultation) : retour à SA fiche en lecture, le patient
+          restant sélectionné (choix du développeur). Dans les deux cas, confirmation si une saisie est en cours."""
+        if not self.liste.selection() and self.patient_courant is None:
+            return
+        en_formulaire = self._mode_edition or self._mode_consultation
+        if not self._confirmer_abandon():
+            return
+        cible = str(self.patient_courant) if self.patient_courant else None
+        if en_formulaire and cible and self.liste.exists(cible):
+            if self.liste.selection() != (cible,):
+                self.liste.selection_set(cible)
+            self.charger_patient_fiche()    # formulaire abandonné : retour à la fiche en lecture
+            return
+        self.liste.selection_remove(*self.liste.selection())
+        self.charger_patient_fiche()        # sans sélection : formulaire fermé, boutons de lecture remis
+        self._vider_fiche()
+
+    def _vider_fiche(self):
+        """Panneau de droite sans patient : « Sélectionnez un patient dans la liste »."""
+        self._fermer_panneau_fichiers()
+        self._fiche_affichee = None
+        self.patient_courant = None
+        self.btn_fichiers.grid_remove()
+        self._maj_boutons_fiches([])
+        self.titre_fiche.configure(text="Sélectionnez un patient dans la liste")
+        for widget in self.zone_contenu_fiche.winfo_children():
+            widget.destroy()
+
     def _selection_changee(self):
         """Clic dans la liste des patients (ou re-sélection après un rafraîchissement)."""
         sel = self.liste.selection()
@@ -763,8 +814,9 @@ class App(ctk.CTk):
         gauche.grid_columnconfigure(0, weight=1)
         gauche.grid_rowconfigure(3, weight=1)
 
-        ctk.CTkLabel(gauche, text="Patients", font=self.polices["gras"], text_color=TEXT,
-                     anchor="w").grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 6))
+        titre_liste = ctk.CTkLabel(gauche, text="Patients", font=self.polices["gras"], text_color=TEXT,
+                                   anchor="w")
+        titre_liste.grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 6))
 
         self.saisie_recherche = ctk.CTkEntry(
             gauche, placeholder_text="Rechercher un nom, un téléphone…", height=34, corner_radius=8,
@@ -792,16 +844,24 @@ class App(ctk.CTk):
         self.liste.heading("cat", text="Catégorie", anchor="w")
         self.liste.column("nom", anchor="w", stretch=True, width=150)
         self.liste.column("cat", anchor="w", stretch=False, width=110)
+        activer_tri(self.liste, {"nom": "texte", "cat": "texte"})
         asc = ctk.CTkScrollbar(zone_liste, command=self.liste.yview)
         self.liste.configure(yscrollcommand=asc.set)
         self.liste.grid(row=0, column=0, sticky="nsew")
         asc.grid(row=0, column=1, sticky="ns")
         self.liste.bind("<<TreeviewSelect>>", lambda e: self._selection_changee())
+        # Désélection : clic sur le patient déjà sélectionné, ou Échap (et clic sur le titre, plus bas)
+        self.liste.bind("<Button-1>", self._clic_liste_patients)
+        self.liste.bind("<Escape>", lambda e: self.deselectionner_patient())
 
         barre = ctk.CTkFrame(gauche, fg_color=CARD)
         barre.grid(row=4, column=0, sticky="ew", padx=12, pady=(0, 12))
         barre.grid_columnconfigure(0, weight=1)
         self._bouton(barre, "Supprimer le patient", self.supprimer_patient, ERROR, ERROR_HOVER).grid(row=0, column=0, sticky="ew")
+        # Désélection aussi par un clic dans la bande au-dessus de la recherche (titre « Patients » et ses
+        # marges), et nulle part ailleurs dans la colonne (choix du développeur).
+        for zone in (gauche, titre_liste):
+            zone.bind("<Button-1>", self._clic_haut_colonne_patients, add="+")
 
         # Panneau de droite : FICHE PATIENT (Lecture, Édition & Consultation)
         self.droite = ctk.CTkFrame(tab, fg_color=CARD, border_width=1, border_color=BORDER, corner_radius=12)
@@ -1618,6 +1678,7 @@ class App(ctk.CTk):
                               values=(f"{p['nom']} {p['prenom']}".strip(),
                                       CATEGORIES.get(p["categorie"], "")))
             self._id_liste.append(p["id"])
+        reappliquer_tri(self.liste)            # tri choisi par clic sur un en-tête, conservé
 
         # Formulaire de fiche / de consultation avec des informations non enregistrées : on met la liste
         # à jour (recherche, filtre) SANS détruire le formulaire.
@@ -1637,14 +1698,7 @@ class App(ctk.CTk):
                 return                                # fiche affichée inchangée
             self.charger_patient_fiche()
         else:
-            self._fermer_panneau_fichiers()
-            self._fiche_affichee = None
-            self.patient_courant = None
-            self.btn_fichiers.grid_remove()
-            self._maj_boutons_fiches([])
-            self.titre_fiche.configure(text="Sélectionnez un patient dans la liste")
-            for widget in self.zone_contenu_fiche.winfo_children():
-                widget.destroy()
+            self._vider_fiche()
 
     def supprimer_patient(self):
         if not self.patient_courant:
@@ -2033,6 +2087,7 @@ class App(ctk.CTk):
         self.liste_consultations.bind(
             "<Double-1>", self._ouvrir_consultation_selectionnee
         )
+        activer_tri(self.liste_consultations, {"date": "date", "patient": "texte", "categorie": "texte"})
 
     def rafraichir_consultations(self):
         if not hasattr(self, "liste_consultations"):
@@ -2064,6 +2119,7 @@ class App(ctk.CTk):
                 ),
                 tags=() if cons["a_paiement"] else ("manquant",)
             )
+        reappliquer_tri(self.liste_consultations)
 
     @staticmethod
     def _statut_paiement(nb_paiements):
@@ -2119,6 +2175,7 @@ class App(ctk.CTk):
         self.liste_historique.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 0))
         scroll_y.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=(8, 0))
         scroll_x.grid(row=1, column=0, sticky="ew", padx=(8, 0), pady=(0, 8))
+        activer_tri(self.liste_historique, {"date": "dateheure", "patient": "texte"})
 
     def rafraichir_historique(self):
         if not hasattr(self, "liste_historique"):
@@ -2128,6 +2185,7 @@ class App(ctk.CTk):
             details = ligne["details"].replace("\n", " | ")
             self.liste_historique.insert("", "end", iid=str(ligne["id"]), values=(
                 ligne["date_heure"], ligne["patient"], ligne["action"], details))
+        reappliquer_tri(self.liste_historique)
 
     def restaurer_modification(self):
         sel = self.liste_historique.selection()
