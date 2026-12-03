@@ -3,13 +3,12 @@
 ## Reprise (après `/clear`)
 
 1. Lire `01_derniers_changements.md` (section « To Do, étape 5 »), puis ce fichier.
-2. **Définir le mot de passe développeur** (personne d'autre ne peut le faire) :
-   `.\.venv\Scripts\python.exe tools\hash_mot_de_passe_dev.py`, coller la ligne affichée dans `config.py` à la
-   place de `MOT_DE_PASSE_DEV_HASH = ""`, puis reconstruire (`.\construire_nuitka.ps1`, fermer PodoGest avant).
-   Sans cela, les outils restent inaccessibles (c'est le point 1 du test manuel).
-3. Test manuel `03_tests_manuels.md` (étape 5) avec `dev\lancer_test.bat`.
-4. Test réussi → commit + push des étapes 4 et 5 si le développeur le demande. Échec → corriger, autotest, build,
-   mettre à jour ce dossier.
+2. **v1.0.0 remise à un ami pour essai** (03/12/2026, tag `v1.0.0`, tout commité et poussé). Ses retours
+   passent avant l'étape 6 s'il signale un bug.
+3. Test manuel `03_tests_manuels.md` (étape 5, points 2 à 10) avec `dev\lancer_test.bat`, reporté par le
+   développeur. Échec → corriger, autotest, build, mettre à jour ce dossier.
+4. Avant de livrer une nouvelle version : incrémenter `VERSION` (`config.py`) et `--file-version` /
+   `--product-version` (`construire_nuitka.ps1`), build, tag Git.
 5. Ensuite : étape 6 (« Effacer la base »), dans une NOUVELLE conversation, prompt de `docs/PLAN_TODO.md` tel quel.
    Emplacement prévu : `FenetreDeveloppeur._construire_effacement` (`ui/developpeur.py`), bouton désactivé.
 
@@ -59,8 +58,8 @@ L'étape 2b (colonne « Prestation ») est **retirée** : les paiements fonction
 
 Étapes restantes, une par **nouvelle conversation** (copier tel quel le prompt de l'étape) :
 - 3 — Tri des colonnes par clic sur l'en-tête : **validée** (point 0) ;
-- 4 — Page d'accueil (4 cartes) et bouton « Nouveau patient » dans la fiche : **validée** (test manuel réussi, 02/12/2026), non commitée ;
-- 5 — Section « Développeur » dans Paramètres (mot de passe) : **codée**, test manuel à faire ;
+- 4 — Page d'accueil (4 cartes) et bouton « Nouveau patient » dans la fiche : **validée** (test manuel réussi, 02/12/2026), commitée (v1.0.0) ;
+- 5 — Section « Développeur » dans Paramètres (mot de passe) : **codée**, commitée (v1.0.0), test manuel à faire ;
 - 6 — « Effacer la base » (dans la section Développeur).
 
 Prochaine : **6** (après validation de la 5). Ordre : **5 avant 6**.

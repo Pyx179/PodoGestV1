@@ -1,4 +1,6 @@
-# Derniers changements (mis à jour le 02/12/2026)
+# Derniers changements (mis à jour le 03/12/2026)
+
+**Version 1.0.0 remise à un ami pour essai (03/12/2026)** : build du 02/12/2026 23:10 (`dist\PodoGest_client.zip`), commit `73c1d2c`, tag Git `v1.0.0` (poussés). Pour une mise à jour chez lui : remplacer les fichiers en conservant `donnees` et `documents`.
 
 **À lire en premier dans une nouvelle conversation.** Ensuite : `02_prochaine_etape.md`, puis `03_tests_manuels.md`.
 
@@ -14,8 +16,8 @@
 | Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
 | To Do, étape 2b (colonne « Prestation ») | **Retirée du plan** (décision du développeur, 26/11/2026) : les paiements fonctionnent, on n'y retouche pas. |
 | To Do, étape 3 : tri des colonnes par clic sur l'en-tête (29/11/2026) | **Validée**. 1er et 2e tests manuels réussis ; demandes du développeur faites (colonnes triables réduites, désélection d'un patient, retour à la fiche depuis un formulaire, puis désélection limitée au patient sélectionné et au titre « Patients »). 3e test réussi (sauf la désélection par zone vide, simplifiée ensuite). Autotest OK (26 étapes, sources et exe), build du 30/11/2026 12:28. 4e test manuel réussi. **Validée, commitée et poussée.** |
-| To Do, étape 4 : accueil (4 cartes) et bouton « Nouveau patient » dans la fiche (30/11/2026) | **Codée**, autotest OK (27 étapes, sources et exe), build du 30/11/2026 16:28. Test manuel (8 points) **réussi** (02/12/2026). **Validée, non commitée.** |
-| To Do, étape 5 : section « Développeur » (outils protégés par mot de passe) (02/12/2026) | **Codée**, autotest OK (31 étapes, sources et exe), build du 02/12/2026 23:12, hash collé par le développeur. Test manuel à faire. **Non commitée.** Mot de passe à définir par le développeur (`tools\hash_mot_de_passe_dev.py`). |
+| To Do, étape 4 : accueil (4 cartes) et bouton « Nouveau patient » dans la fiche (30/11/2026) | **Codée**, autotest OK (27 étapes, sources et exe), build du 30/11/2026 16:28. Test manuel (8 points) **réussi** (02/12/2026). **Validée, commitée et poussée (v1.0.0).** |
+| To Do, étape 5 : section « Développeur » (outils protégés par mot de passe) (02/12/2026) | **Codée**, autotest OK (31 étapes, sources et exe), build du 02/12/2026 23:12, hash collé par le développeur. Test manuel à faire (reporté par le développeur). **Commitée et poussée (v1.0.0).** |
 | To Do, étape 6 | Pas commencée. |
 | `CLAUDE.md` : section « Compactage » | **Ajoutée** (26/11/2026) : ce qu'un résumé de `/compact` doit garder ou jeter. |
 
@@ -23,14 +25,9 @@
   suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
   + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation, `a087754` bouton
   « Documents », `701e275` tri des colonnes (étape 3), `288d186` docs. Tout cela est poussé.
-  **En attente, NON commité** : étape 4 (`ui/app.py`) et étape 5 (`config.py`, nouveaux `developpeur.py`,
-  `ui/developpeur.py`, `tools/hash_mot_de_passe_dev.py` ; `ui/parametres.py`, `construire_nuitka.ps1`), correctif
-  des minuteries de `CTkTextbox` (`ui/components.py`), `autotest.py`, `docs/reprise/*`,
-  `docs/PLAN_TODO.md`.
-  Commit et push seulement quand le développeur le demande (après le test manuel).
-- **Prochain geste** : le développeur définit son mot de passe (`python tools\hash_mot_de_passe_dev.py`, ligne à
-  coller dans `config.py`), reconstruit, puis fait le test manuel de l'étape 5 (`03_tests_manuels.md`). Commit
-  des étapes 4 et 5 si le développeur le demande.
+  `73c1d2c` version 1.0.0 (étapes 4 et 5, correctif des minuteries), tag `v1.0.0`. Tout est poussé.
+- **Prochain geste** : test manuel de l'étape 5 (`03_tests_manuels.md`, points 2 à 10) quand le développeur le
+  souhaite ; retours de l'ami sur la v1.0.0 ; puis étape 6.
 - **Build** : à jour, 02/12/2026 23:12 (étape 5 avec le hash du développeur + correctif des minuteries), Python
   3.12.10, autotest de l'exe OK (31 étapes). Fermer PodoGest avant tout build. Le renommage de
   `dist\main.dist` échouait 2 fois sur 2 (verrou passager de l'antivirus, PodoGest fermé) : `construire_nuitka.ps1`
