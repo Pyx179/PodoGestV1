@@ -5,8 +5,10 @@
 1. Lire `01_derniers_changements.md` (section « To Do, étape 5 »), puis ce fichier.
 2. **v1.0.0 remise à un ami pour essai** (03/12/2026, tag `v1.0.0`, tout commité et poussé). Ses retours
    passent avant l'étape 6 s'il signale un bug.
-3. Test manuel `03_tests_manuels.md` (étape 5, points 2 à 10) avec `dev\lancer_test.bat`, reporté par le
-   développeur. Échec → corriger, autotest, build, mettre à jour ce dossier.
+3. **Prochaine session : test manuel `03_tests_manuels.md` (étape 5, points 2 à 10)** avec `dev\lancer_test.bat`
+   (exe actuel = v1.0.0, rien à reconstruire). Réussi → marquer l'étape 5 « validée » dans `docs/PLAN_TODO.md`,
+   `01_derniers_changements.md` et ce fichier (commit seulement si le développeur le demande). Échec → corriger,
+   autotest, build, mettre à jour ce dossier.
 4. Avant de livrer une nouvelle version : incrémenter `VERSION` (`config.py`) et `--file-version` /
    `--product-version` (`construire_nuitka.ps1`), build, tag Git.
 5. Ensuite : étape 6 (« Effacer la base »), dans une NOUVELLE conversation, prompt de `docs/PLAN_TODO.md` tel quel.
@@ -14,7 +16,7 @@
 
 ## 0. To Do, étape 5 (outils développeur) : codée (02/12/2026), à tester
 
-- Codée selon les choix du développeur (fenêtre séparée ; liste des fichiers anonymisée). Autotest OK (30 étapes,
+- Codée selon les choix du développeur (fenêtre séparée ; liste des fichiers anonymisée). Autotest OK (31 étapes,
   sources et exe). Hash collé par le développeur ; correctif des minuteries de CTkTextbox (voir `01_…`) ; build du
   02/12/2026 23:12, autotest de l'exe OK (31 étapes).
 - **Prochain geste** : test manuel `03_tests_manuels.md` (points 2 à 10 ; le point 1 demande un exe SANS hash).

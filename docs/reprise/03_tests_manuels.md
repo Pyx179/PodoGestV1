@@ -1,13 +1,14 @@
 # Test manuel : outils développeur (To Do, étape 5 — 02/12/2026)
 
 Lancer l'exe avec `dev\lancer_test.bat` (base `D:\PodoGest_donnees\test\`), **jamais** sur de vraies données.
-Le point 1 se fait AVANT de définir le mot de passe (exe actuel, hash vide) ; ensuite : définir le mot de passe
-(`02_prochaine_etape.md`, point 2), reconstruire, relancer.
+Le mot de passe est déjà défini et l'exe actuel (build du 02/12/2026 23:10, = v1.0.0) le contient : commencer au
+**point 2**. Le point 1 (hash vide) est **sauté** : il demanderait un build sans hash ; il est couvert par l'autotest.
+Les étapes de test peuvent créer des fichiers (zip de diagnostic) : les supprimer après.
 
 | ☐ | # | Action | Résultat attendu |
 |---|---|---|---|
-| ☐ | 1 | (Hash vide) Paramètres → tout en bas à droite, « Outils développeur ». | Bouton discret (gris, sans fond). Message « Aucun mot de passe développeur n'est configuré » avec la marche à suivre ; rien ne s'ouvre. |
-| ☐ | 2 | (Après le mot de passe + build) Même bouton. | Petite fenêtre « Mot de passe développeur » ; les caractères tapés s'affichent en « • ». Échap ou Annuler la ferme. |
+| — | 1 | (Sauté, couvert par l'autotest) (Hash vide) Paramètres → tout en bas à droite, « Outils développeur ». | Bouton discret (gris, sans fond). Message « Aucun mot de passe développeur n'est configuré » avec la marche à suivre ; rien ne s'ouvre. |
+| ☐ | 2 | Paramètres → tout en bas à droite, « Outils développeur ». | Petite fenêtre « Mot de passe développeur » ; les caractères tapés s'affichent en « • ». Échap ou Annuler la ferme. |
 | ☐ | 3 | Taper 3 fois un mauvais mot de passe (Entrée). | 1er et 2e : « Mot de passe incorrect » (essais restants). 3e : saisie et « Valider » grisés, compte à rebours de 30 s, puis de nouveau utilisables. Le bon mot de passe pendant l'attente : impossible à saisir. |
 | ☐ | 4 | Bon mot de passe. | Fenêtre « Outils développeur » : Emplacements, Versions, Base de données, Journal, Dossier de diagnostic, Zone dangereuse (« Effacer la base… » grisé). |
 | ☐ | 5 | Fermer la fenêtre, recliquer sur « Outils développeur ». | La fenêtre se rouvre SANS redemander le mot de passe. Après fermeture et relance de PodoGest : il est redemandé. |
