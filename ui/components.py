@@ -116,6 +116,42 @@ def regrouper_maj_barre(zone):
         return False
 
 
+def annuler_minuteries(widget):
+    """Annule les minuteries Tk (`after`) encore planifiées dont la commande appartient à `widget`.
+
+    `destroy()` supprime les commandes Tcl d'un widget mais PAS ses minuteries : à l'échéance, Tcl appelle un nom
+    de commande disparu (« invalid command name … »). Si ce nom a entre-temps été repris par une nouvelle commande
+    (tkinter nomme une commande d'après l'adresse mémoire de l'objet Python, réutilisée, et le nom de la
+    fonction, ex. « <lambda> »), c'est cette autre fonction qui est appelée, sans argument : en autotest,
+    « SectionRepliable…<lambda>() missing 1 required positional argument: 'e' ». À appeler AVANT destroy()."""
+    commandes = set(getattr(widget, "_tclCommands", None) or ())
+    if not commandes:
+        return 0
+    annulees = 0
+    try:
+        for ident in widget.tk.splitlist(widget.tk.call("after", "info")):
+            try:
+                script = widget.tk.splitlist(widget.tk.call("after", "info", ident))[0]
+            except tk.TclError:                      # minuterie terminée entre-temps
+                continue
+            if script in commandes:
+                widget.tk.call("after", "cancel", ident)
+                annulees += 1
+    except tk.TclError:
+        pass
+    return annulees
+
+
+class ZoneTexte(ctk.CTkTextbox):
+    """CTkTextbox dont les minuteries sont annulées à la destruction. La bibliothèque vérifie ses barres de
+    défilement toutes les 200 ms (`after(…, lambda: …)`) sans jamais annuler cette boucle : voir
+    `annuler_minuteries`. À utiliser à la place de ctk.CTkTextbox."""
+
+    def destroy(self):
+        annuler_minuteries(self)
+        super().destroy()
+
+
 class _SuiviLeger:
     """Base des widgets Tk NATIFS légers (tk.Frame, tk.Entry, tk.Label) qui remplacent des widgets CTk là où ils
     sont nombreux. Un widget CTk est un Canvas redessiné (coins arrondis) à chaque changement de taille ; un
@@ -403,7 +439,7 @@ class ChampUI:
         ).grid(row=0, column=0, sticky="w", pady=(0, 2))
 
         if champ.type == "text":
-            self.widget = ctk.CTkTextbox(
+            self.widget = ZoneTexte(
                 self.cadre,
                 height=100,
                 border_width=1,

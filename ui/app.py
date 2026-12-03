@@ -21,7 +21,7 @@ from config import (
     BG, CARD, ACCENT, ACCENT_HOVER, SELECTED, SELECTED_HOVER,
     TEXT, MUTED, BORDER, ERROR, ERROR_HOVER, SUCCESS,
     NEUTRAL, NEUTRAL_HOVER, FONT_FAMILY, CATEGORIES,
-    DOCUMENTS, MODELES_DIR, LIBELLE_PAR_CLE, documents_fiche, documents_consultation,
+    DOCUMENTS, LIBELLE_PAR_CLE, documents_fiche, documents_consultation,
     SECTIONS, CHAMPS_PATIENT, champs_consultation,
     JOURS_HISTORIQUE_PATIENT_SUPPRIME,
 )
@@ -225,11 +225,12 @@ class App(ctk.CTk):
              lambda: self.ouvrir_workspace("Patients"), 0, 0, True),
             ("nouveau_patient", "➕  Nouveau patient", "Créer une nouvelle fiche patient",
              lambda: self.ouvrir_creation_patient(), 0, 1, False),
-            ("consultations", "🩺  Consultations", "Historique et nouvelles consultations",
+            ("consultations", "🩺  Consultations", "Liste et historique de toutes les consultations",
              lambda: self.ouvrir_workspace("Consultations"), 1, 0, False),
-            ("modeles", "📁  Modèles (.docx)", "Ouvrir le dossier des modèles Word",
-             lambda: ouvrir_dossier(MODELES_DIR), 1, 1, False),
+            ("nouvelle_consultation", "📝  Nouvelle consultation", "Saisir une consultation pour un patient",
+             lambda: self.ouvrir_nouvelle_consultation(), 1, 1, False),
         ]
+        # Les modèles Word ne sont plus sur l'accueil : Paramètres › Documents Word (ouvrir, vérifier, réinstaller).
         self.cartes_accueil = {}
         for cle, titre, description, commande, ligne, colonne, accent in definitions:
             carte = CarteAccueil(grille, titre, description, commande, self.polices, accent=accent)
@@ -892,24 +893,36 @@ class App(ctk.CTk):
         self.bas_fiche = ctk.CTkFrame(self.droite, fg_color=CARD)
         self.bas_fiche.grid(row=2, column=0, sticky="ew", padx=20, pady=16)
 
-        self.btn_nouvelle_cons = self._bouton(self.bas_fiche, "➕  Nouvelle consultation", self.ouvrir_formulaire_consultation, SUCCESS, "#247a47")
-        self.btn_nouvelle_cons.pack(side="left", padx=(0, 10))
-
-        self.btn_edit_toggle = self._bouton(self.bas_fiche, "✏️  Modifier la fiche", self.activer_mode_edition, ACCENT, ACCENT_HOVER)
-        self.btn_edit_toggle.pack(side="left", padx=(0, 10))
-
         # Fiches Word : un menu « Documents » (compact) ; une fiche n'est proposée que s'il existe
         # une consultation du type correspondant.
         self._types_consultation = set()
         self.btn_gen_word = self._bouton(self.bas_fiche, "📄  Documents ▾", self._menu_fiches,
                                          NEUTRAL, NEUTRAL_HOVER, TEXT)
-        self.btn_gen_word.pack(side="left")
+        self.btn_edit_toggle = self._bouton(self.bas_fiche, "✏️  Modifier la fiche", self.activer_mode_edition, ACCENT, ACCENT_HOVER)
+        self.btn_nouvelle_cons = self._bouton(self.bas_fiche, "➕  Nouvelle consultation", self.ouvrir_formulaire_consultation, SUCCESS, "#247a47")
+        # Même écran que la carte « Nouveau patient » de l'accueil (confirmation si une saisie est en cours)
+        self.btn_nouveau_patient = self._bouton(self.bas_fiche, "👤  Nouveau patient", self.ouvrir_creation_patient,
+                                                NEUTRAL, NEUTRAL_HOVER, TEXT)
+        # Barre de la fiche en lecture, dans cet ordre (choix du développeur)
+        self._boutons_lecture = (self.btn_gen_word, self.btn_edit_toggle, self.btn_nouvelle_cons,
+                                 self.btn_nouveau_patient)
+        self._afficher_boutons_lecture(True)
 
         # Boutons visibles en mode édition ou consultation
         self.btn_annuler_edit = self._bouton(self.bas_fiche, "Annuler", self.annuler_edition, NEUTRAL, NEUTRAL_HOVER, TEXT)
         self.btn_sauver_edit = self._bouton(self.bas_fiche, "💾  Enregistrer les modifications", self.enregistrer_modification_fiche, SUCCESS, "#247a47")
         self.btn_sauver_cons = self._bouton(self.bas_fiche, "💾  Valider la consultation", self.enregistrer_consultation, SUCCESS, "#247a47")
         self.btn_retour_fiche = self._bouton(self.bas_fiche, "←  Retour à la fiche", self.fermer_fichiers, NEUTRAL, NEUTRAL_HOVER, TEXT)
+
+    def _afficher_boutons_lecture(self, visibles):
+        """Boutons de la fiche en lecture (Documents, Modifier la fiche, Nouvelle consultation, Nouveau patient) :
+        affichés dans cet ordre, ou retirés (formulaire ou fichiers ouverts)."""
+        for bouton in self._boutons_lecture:
+            bouton.pack_forget()
+        if visibles:
+            dernier = self._boutons_lecture[-1]
+            for bouton in self._boutons_lecture:
+                bouton.pack(side="left", padx=(0, 0 if bouton is dernier else 10))
 
     def _carte_fiche(self, titre):
         """Crée une carte titrée et repliable dans la fiche ; retourne son corps (là où l'on met le contenu)."""
@@ -950,9 +963,7 @@ class App(ctk.CTk):
         self.btn_annuler_edit.pack_forget()
         self.btn_sauver_edit.pack_forget()
         self.btn_sauver_cons.pack_forget()
-        self.btn_nouvelle_cons.pack(side="left", padx=(0, 10))
-        self.btn_edit_toggle.pack(side="left", padx=(0, 10))
-        self.btn_gen_word.pack(side="left")
+        self._afficher_boutons_lecture(True)
 
         sel = self.liste.selection()
         if not sel:
@@ -1455,9 +1466,7 @@ class App(ctk.CTk):
         self._fiche_affichee = None
         self.btn_fichiers.grid_remove()
 
-        self.btn_nouvelle_cons.pack_forget()
-        self.btn_edit_toggle.pack_forget()
-        self.btn_gen_word.pack_forget()
+        self._afficher_boutons_lecture(False)
         self.btn_sauver_cons.pack(side="left", padx=(0, 10))
         self.btn_annuler_edit.pack(side="left")
 
@@ -1538,9 +1547,7 @@ class App(ctk.CTk):
         self.btn_fichiers.grid_remove()
         self.saisies_edition = {}
 
-        self.btn_nouvelle_cons.pack_forget()
-        self.btn_edit_toggle.pack_forget()
-        self.btn_gen_word.pack_forget()
+        self._afficher_boutons_lecture(False)
         self.btn_sauver_edit.pack(side="left", padx=(0, 10))
         self.btn_annuler_edit.pack(side="left")
 
@@ -1598,9 +1605,7 @@ class App(ctk.CTk):
         self._fermer_panneau_fichiers()
         self._mode_fichiers = True
         self._fiche_affichee = None
-        self.btn_nouvelle_cons.pack_forget()
-        self.btn_edit_toggle.pack_forget()
-        self.btn_gen_word.pack_forget()
+        self._afficher_boutons_lecture(False)
         self.btn_retour_fiche.pack(side="left")
         self.btn_fichiers.grid_remove()
 

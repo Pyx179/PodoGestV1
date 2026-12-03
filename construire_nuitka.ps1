@@ -49,7 +49,11 @@ if ($UnSeulFichier) {
     Move-Item $exe "dist\PodoGest_client\PodoGest.exe" -Force
     $exe = "dist\PodoGest_client\PodoGest.exe"; $dossier = "dist\PodoGest_client"
 } else {
-    Rename-Item "dist\main.dist" "PodoGest"
+    # Verrou passager (antivirus qui analyse le nouvel exe) : quelques essais avant d'abandonner.
+    for ($essai = 1; ; $essai++) {
+        try { Rename-Item "dist\main.dist" "PodoGest" -ErrorAction Stop; break }
+        catch { if ($essai -ge 10) { throw }; Write-Host "  dist\main.dist verrouille, nouvel essai ($essai/10)..."; Start-Sleep -Seconds 1 }
+    }
     $exe = "dist\PodoGest\PodoGest.exe"; $dossier = "dist\PodoGest"
 }
 Copy-Item LISEZMOI_CLIENT.txt $dossier -Force

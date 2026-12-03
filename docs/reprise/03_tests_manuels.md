@@ -1,17 +1,21 @@
-# Test manuel : tri des colonnes, 4e passage (To Do, étape 3 — 30/11/2026) — RÉUSSI
+# Test manuel : outils développeur (To Do, étape 5 — 02/12/2026)
 
 Lancer l'exe avec `dev\lancer_test.bat` (base `D:\PodoGest_donnees\test\`), **jamais** sur de vraies données.
-
-Les trois premiers passages sont réussis. Ce 4e passage vérifie la désélection simplifiée (demande du développeur) :
-seuls le patient sélectionné et la bande du titre « Patients » désélectionnent.
+Le point 1 se fait AVANT de définir le mot de passe (exe actuel, hash vide) ; ensuite : définir le mot de passe
+(`02_prochaine_etape.md`, point 2), reconstruire, relancer.
 
 | ☐ | # | Action | Résultat attendu |
 |---|---|---|---|
-| ☐ | 1 | Onglet **Patients**, fiche en lecture : recliquer sur le patient sélectionné. | Plus aucun patient sélectionné, la fiche affiche « Sélectionnez un patient dans la liste ». |
-| ☐ | 2 | Resélectionner un patient, puis cliquer sur le titre « Patients » ou dans le vide à côté (au-dessus de la recherche). | Même chose : désélection. |
-| ☐ | 3 | Patient sélectionné : cliquer dans la zone vide sous les noms (si la liste est courte), dans les marges autour de la liste, autour du bouton « Supprimer le patient ». | **Pas** de désélection. |
-| ☐ | 4 | Patient sélectionné : cliquer dans la recherche, sur le filtre, sur la barre de défilement, sur un en-tête, dans la fiche à droite. | Pas de désélection ; chaque élément garde son rôle. |
-| ☐ | 5 | « Modifier la fiche », changer un champ, cliquer sur le titre « Patients » → « Oui ». | Retour à **sa fiche en lecture**, le patient reste sélectionné. |
+| ☐ | 1 | (Hash vide) Paramètres → tout en bas à droite, « Outils développeur ». | Bouton discret (gris, sans fond). Message « Aucun mot de passe développeur n'est configuré » avec la marche à suivre ; rien ne s'ouvre. |
+| ☐ | 2 | (Après le mot de passe + build) Même bouton. | Petite fenêtre « Mot de passe développeur » ; les caractères tapés s'affichent en « • ». Échap ou Annuler la ferme. |
+| ☐ | 3 | Taper 3 fois un mauvais mot de passe (Entrée). | 1er et 2e : « Mot de passe incorrect » (essais restants). 3e : saisie et « Valider » grisés, compte à rebours de 30 s, puis de nouveau utilisables. Le bon mot de passe pendant l'attente : impossible à saisir. |
+| ☐ | 4 | Bon mot de passe. | Fenêtre « Outils développeur » : Emplacements, Versions, Base de données, Journal, Dossier de diagnostic, Zone dangereuse (« Effacer la base… » grisé). |
+| ☐ | 5 | Fermer la fenêtre, recliquer sur « Outils développeur ». | La fenêtre se rouvre SANS redemander le mot de passe. Après fermeture et relance de PodoGest : il est redemandé. |
+| ☐ | 6 | Emplacements : « Ouvrir » sur un dossier (Données), sur un fichier (Base de données), et sur un emplacement absent s'il y en a un. | Dossier ouvert ; Explorateur avec le fichier sélectionné ; message « n'existe pas (encore) » (rien n'est créé). Le mode d'emplacement indique la redirection de test. |
+| ☐ | 7 | Versions, Base de données, Journal. | Versions remplies (PodoGest 1.0.0, « exécutable compilé »). Tables avec leurs nombres de lignes et colonnes. « Vérifier l'intégrité » : fenêtre d'attente puis « Intégrité : ok » en vert. Journal : dernières lignes, non modifiable ; « Ouvrir le journal » l'ouvre dans l'Explorateur. |
+| ☐ | 8 | « Créer un dossier de diagnostic… » (case NON cochée), enregistrer sur le Bureau. | Nom proposé `PodoGest_diagnostic_AAAA-MM-JJ_HH-MM-SS.zip`. Fenêtre d'attente, puis message « base non incluse ». Dans le zip : diagnostic.txt, liste_fichiers.txt, journal\, reglages.json, PAS de podo_gest.db. Ouvrir liste_fichiers.txt : documents générés et pièces jointes en `fichier_001.docx` … (aucun nom de patient). |
+| ☐ | 9 | Cocher « Inclure la base de données… ». | Avertissement rouge sous la case. « Créer… » → confirmation explicite ; « Non » : rien n'est créé ; « Oui » : zip avec podo_gest.db. Supprimer ensuite ce zip. |
+| ☐ | 10 | Mode sombre, puis rouvrir les outils. | Fenêtres lisibles dans les deux thèmes. |
 
 ## Si un test échoue
 

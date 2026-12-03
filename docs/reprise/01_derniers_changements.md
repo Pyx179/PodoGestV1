@@ -1,4 +1,4 @@
-# Derniers changements (mis à jour le 30/11/2026)
+# Derniers changements (mis à jour le 02/12/2026)
 
 **À lire en premier dans une nouvelle conversation.** Ensuite : `02_prochaine_etape.md`, puis `03_tests_manuels.md`.
 
@@ -14,17 +14,133 @@
 | Réorganisation des dossiers + Git + passage à Python 3.12 | **Terminée**, autotest OK (24 étapes, sources et exe), commitée. |
 | To Do, étape 2b (colonne « Prestation ») | **Retirée du plan** (décision du développeur, 26/11/2026) : les paiements fonctionnent, on n'y retouche pas. |
 | To Do, étape 3 : tri des colonnes par clic sur l'en-tête (29/11/2026) | **Validée**. 1er et 2e tests manuels réussis ; demandes du développeur faites (colonnes triables réduites, désélection d'un patient, retour à la fiche depuis un formulaire, puis désélection limitée au patient sélectionné et au titre « Patients »). 3e test réussi (sauf la désélection par zone vide, simplifiée ensuite). Autotest OK (26 étapes, sources et exe), build du 30/11/2026 12:28. 4e test manuel réussi. **Validée, commitée et poussée.** |
-| To Do, étapes 4 à 6 | Pas commencées. |
+| To Do, étape 4 : accueil (4 cartes) et bouton « Nouveau patient » dans la fiche (30/11/2026) | **Codée**, autotest OK (27 étapes, sources et exe), build du 30/11/2026 16:28. Test manuel (8 points) **réussi** (02/12/2026). **Validée, non commitée.** |
+| To Do, étape 5 : section « Développeur » (outils protégés par mot de passe) (02/12/2026) | **Codée**, autotest OK (31 étapes, sources et exe), build du 02/12/2026 23:12, hash collé par le développeur. Test manuel à faire. **Non commitée.** Mot de passe à définir par le développeur (`tools\hash_mot_de_passe_dev.py`). |
+| To Do, étape 6 | Pas commencée. |
 | `CLAUDE.md` : section « Compactage » | **Ajoutée** (26/11/2026) : ce qu'un résumé de `/compact` doit garder ou jeter. |
 
 - **Git** : branche `main`, envoyée sur GitHub (`origin` = https://github.com/Pyx179/PodoGestV1, privé ; `git push`
   suffit). Commits : `88827eb` instantané avant réorganisation, `bf35a79` réorganisation, `0e2bf9c` Python 3.12
   + autotest, `1904936` retrait des mentions `.venv-3.14`, `a4eb781` et `ad770af` documentation, `a087754` bouton
-  « Documents », `701e275` tri des colonnes (étape 3). Tout est poussé ; rien en attente.
-- **Prochain geste** : étape 4 (page d'accueil et bouton « Nouveau patient »), dans une nouvelle conversation,
-  avec le prompt de `docs/PLAN_TODO.md` copié tel quel.
-- **Build** : à jour, 30/11/2026 12:28, Python 3.12.10, autotest de l'exe OK (26 étapes). Fermer PodoGest avant
-  tout build (sinon le renommage de `dist\main.dist` échoue).
+  « Documents », `701e275` tri des colonnes (étape 3), `288d186` docs. Tout cela est poussé.
+  **En attente, NON commité** : étape 4 (`ui/app.py`) et étape 5 (`config.py`, nouveaux `developpeur.py`,
+  `ui/developpeur.py`, `tools/hash_mot_de_passe_dev.py` ; `ui/parametres.py`, `construire_nuitka.ps1`), correctif
+  des minuteries de `CTkTextbox` (`ui/components.py`), `autotest.py`, `docs/reprise/*`,
+  `docs/PLAN_TODO.md`.
+  Commit et push seulement quand le développeur le demande (après le test manuel).
+- **Prochain geste** : le développeur définit son mot de passe (`python tools\hash_mot_de_passe_dev.py`, ligne à
+  coller dans `config.py`), reconstruit, puis fait le test manuel de l'étape 5 (`03_tests_manuels.md`). Commit
+  des étapes 4 et 5 si le développeur le demande.
+- **Build** : à jour, 02/12/2026 23:12 (étape 5 avec le hash du développeur + correctif des minuteries), Python
+  3.12.10, autotest de l'exe OK (31 étapes). Fermer PodoGest avant tout build. Le renommage de
+  `dist\main.dist` échouait 2 fois sur 2 (verrou passager de l'antivirus, PodoGest fermé) : `construire_nuitka.ps1`
+  réessaie maintenant jusqu'à 10 fois (1 s d'intervalle). Ce build-là a été terminé à la main (renommage, LISEZMOI,
+  zip client, autotest de l'exe).
+
+---
+
+## Bug corrigé : erreur intermittente « SectionRepliable…<lambda>() missing 1 required positional argument: 'e' » (02/12/2026)
+
+Signalé par le développeur : autotest de l'exe (après avoir collé le hash) en échec sur « Page d'accueil et
+bouton « Nouveau patient » » ; reproduit depuis les sources 1 fois sur 2, aussi sur « Tri des colonnes ».
+**Antérieur à l'étape 5** (la bibliothèque n'a pas changé) : l'étape 5 a seulement changé la disposition mémoire.
+
+**Cause (confirmée)** : `CTkTextbox` (customtkinter) vérifie ses barres toutes les 200 ms par
+`self.after(…, lambda: …)` et n'annule JAMAIS cette minuterie. `destroy()` supprime la commande Tcl, pas la
+minuterie. À l'échéance, Tcl appelle le nom disparu (d'où les messages « invalid command name … » connus) ; mais
+tkinter nomme une commande « <adresse mémoire><nom de la fonction> » : si une nouvelle `<lambda>` (ici le clic sur
+l'en-tête d'une `SectionRepliable`) a repris la même adresse, c'est ELLE qui est appelée, sans argument. Dans
+l'application, la même collision pouvait appeler n'importe quelle autre fonction `<lambda>` enregistrée dans Tk.
+Les zones de texte concernées : champs « texte » des fiches et formulaires (`ChampUI`), recréés à chaque
+affichage.
+
+| Fichier | Changement |
+|---|---|
+| `ui/components.py` | Nouveau `annuler_minuteries(widget)` : annule les `after` encore planifiés dont la commande appartient au widget (à appeler avant `destroy`). Nouvelle classe `ZoneTexte(ctk.CTkTextbox)` qui l'appelle dans `destroy()`. `ChampUI` (type « text ») l'utilise. |
+| `ui/developpeur.py` | Zones de texte (base, journal) en `ZoneTexte`. |
+| `autotest.py` | Étape « Zones de texte : minuteries annulées à la destruction » (`minuteries_zones_texte`) : `ZoneTexte` détruite → 0 minuterie orpheline ; témoin `CTkTextbox` nu → 1 (prouve que le test voit le défaut). |
+
+**Règle** : ne plus créer de `ctk.CTkTextbox` directement, utiliser `ZoneTexte`.
+Vérifié (script ponctuel non versionné qui liste les minuteries orphelines pendant tout l'autotest) : plus
+aucune minuterie `<lambda>` orpheline pendant la vie de l'application. Restent, sans risque : des méthodes nommées
+(`focus_set`, `_windows_set_titlebar_icon`, `_prendre_focus` : une collision n'appellerait que la même méthode) et
+celles laissées par la destruction d'une `App` de test entière (interpréteur Tcl distinct). Autotest OK 3 fois
+de suite (31 étapes, sources).
+
+---
+
+## To Do, étape 5 — Outils développeur (02/12/2026)
+
+Bouton discret « Outils développeur » en bas de Paramètres → mot de passe → **fenêtre séparée** « Outils
+développeur » (choix du développeur : fermer la fenêtre ne laisse rien de visible dans Paramètres).
+
+**Mot de passe (protection LÉGÈRE : empêche l'accès accidentel, pas un attaquant ; un exe Python se décompile,
+le hash peut alors être attaqué hors ligne ou le contrôle contourné).**
+- `config.MOT_DE_PASSE_DEV_HASH` : seul le hash, format `pbkdf2_sha256$<itérations>$<sel hex>$<hash hex>`
+  (PBKDF2-HMAC-SHA256, sel aléatoire 16 octets, 300 000 itérations, minimum accepté 200 000,
+  `hmac.compare_digest`). **Vide à la livraison** : outils inaccessibles, message qui explique la marche à suivre.
+- `tools\hash_mot_de_passe_dev.py` : getpass deux fois (≥ 8 caractères), affiche la ligne à coller.
+  `tools` est exclu de l'exe (`--nofollow-import-to=pytest,tests,tools`, vérifié).
+- 3 échecs → aucun essai pendant 30 s (même le bon mot de passe ; compte à rebours), puis 3 nouveaux essais.
+  Déverrouillage valable jusqu'à la fermeture de l'app (`app._verrou_dev`). Journal : uniquement « refusé
+  (échec n/3) », « bloqués », « déverrouillés », jamais le mot de passe. La saisie est vidée après chaque essai.
+
+**Contenu de la fenêtre** : emplacements (10 chemins, bouton « Ouvrir » : dossier ouvert, ou Explorateur avec le
+fichier sélectionné ; rien n'est créé) + mode d'emplacement et raison ; versions (PodoGest `config.VERSION`
+= « 1.0.0 », nouvelle constante à garder en accord avec `--product-version` du build ; Python, Tk patchlevel,
+CustomTkinter, python-docx, openpyxl, Pillow, exe/sources, système) ; base (taille, lignes et colonnes par
+table, user_version ; « Vérifier l'intégrité » en tâche de fond) ; journal (200 dernières lignes, lecture seule,
+« Ouvrir le journal ») ; dossier de diagnostic ; « Zone dangereuse » : « Effacer la base… » désactivé (étape 6).
+
+**Dossier de diagnostic** (`.zip` horodaté, « Enregistrer sous », tâche de fond, écriture `.part` puis
+`os.replace`) : `diagnostic.txt` (architecture, emplacements, versions, comptages, colonnes, integrity_check),
+`liste_fichiers.txt`, `journal/podogest.log*`, `reglages.json`, et `podo_gest.db` (API backup SQLite) SEULEMENT
+si la case « Inclure la base de données (contient toutes les données patients) » est cochée (décochée par défaut ;
+avertissement rouge + confirmation).
+
+**Anonymisation (décision du développeur, 02/12/2026 : « Anonymised, fichier_001.docx with size is fine »)** :
+les documents générés et les pièces jointes portent souvent le nom du patient. Dans la liste : documents générés
+et pièces jointes → `fichier_NNN.ext` + taille (sous-dossiers `dossier_NN` ; seul le numéro `patients\<id>` est
+gardé). Ailleurs, seuls les noms connus sont écrits tels quels (modèles livrés + `par_defaut`, `podogest.log*`,
+`PodoGest_auto_…zip` / `PodoGest_sauvegarde_…zip`, `Compta_AAAA-MM.xlsx`, fichiers connus du premier niveau de
+`donnees`) ; tout autre nom est anonymisé.
+
+| Fichier | Changement |
+|---|---|
+| `config.py` | `VERSION`, `MOT_DE_PASSE_DEV_HASH = ""` (commentaire : format, outil, protection légère). |
+| `developpeur.py` (nouveau, métier) | `creer_hash`, `verifier_mot_de_passe`, `hash_configure`, `Verrou` (horloge injectable), `emplacements`, `mode_emplacement`, `versions`, `infos_base` (connexion lecture seule, aucune valeur de ligne lue), `verifier_integrite`, `fin_journal`, `liste_fichiers` (anonymisée), `rapport_texte`, `creer_zip_diagnostic`, `nom_zip_diagnostic`. |
+| `ui/developpeur.py` (nouveau) | `ouvrir_outils_developpeur(app)`, `afficher_fenetre_outils`, `DialogueMotDePasse` (modale, saisie masquée), `FenetreDeveloppeur` (une seule instance, `app._fenetre_dev`), `ouvrir_emplacement`. Importé seulement au clic. Emplacement de l'étape 6 : `FenetreDeveloppeur._construire_effacement`. |
+| `ui/parametres.py` | `_construire_developpeur` : bouton transparent gris, en bas à droite, après « Apparence ». |
+| `tools/hash_mot_de_passe_dev.py` (nouveau) | Outil de création du hash (hors exe). |
+| `construire_nuitka.ps1` | Renommage de `dist\main.dist` réessayé jusqu'à 10 fois (verrou passager de l'antivirus). |
+| `autotest.py` | 3 étapes : « Outils développeur : mot de passe et verrou » (format, sel, itérations, bon/mauvais, hash illisible, 3 échecs → 30 s, journal sans mot de passe), « … : dossier de diagnostic » (comptages, versions, intégrité ; zip sans base par défaut, AUCUN nom de patient dans les noms ni les contenus, base sur demande, atomique), « … : accès et fenêtre » (sans hash, blocage, fenêtre, réouverture, intégrité et zip dans un thread de travail). |
+
+---
+
+## To Do, étape 4 — Page d'accueil et bouton « Nouveau patient » (30/11/2026)
+
+**Accueil** : exactement 4 cartes, dans l'ordre : Patients (bleue), Nouveau patient, Consultations (onglet
+Consultations), Nouvelle consultation (`ouvrir_nouvelle_consultation`, même écran qu'avant). La carte
+« Modèles (.docx) » est retirée. Le bouton « ⚙ Paramètres » et la case « Mode sombre » de la barre du haut sont
+gardés (choix validé par le développeur). Description de « Consultations » : « Liste et historique de toutes les
+consultations ».
+
+**Modèles, avant / après** : l'accueil n'avait qu'une fonction « modèles » (ouvrir le dossier). Elle existait
+déjà dans Paramètres › Documents Word, avec « Vérifier les modèles » et « Réinstaller les modèles par défaut ».
+Rien n'a été déplacé ni perdu.
+
+**Bouton « Nouveau patient » (décision du développeur, au lieu de la barre de la liste prévue au plan)** : en bas
+de la fiche, visible dans toutes les fiches en lecture (et sans patient sélectionné), masqué dans les formulaires
+(modification, consultation) et dans les fichiers, comme les autres boutons de lecture. **Ordre imposé par le
+développeur : Documents, Modifier la fiche, Nouvelle consultation, Nouveau patient.** Il appelle
+`ouvrir_creation_patient()` (confirmation si une saisie est en cours). Couleur neutre (comme Documents).
+
+| Fichier | Changement |
+|---|---|
+| `ui/app.py` | `_creer_cadre_accueil` : carte `nouvelle_consultation` à la place de `modeles` ; import `MODELES_DIR` retiré (inutilisé). `_construire_patients` : nouveau `btn_nouveau_patient`, tuple `_boutons_lecture` (ordre ci-dessus). Nouveau `_afficher_boutons_lecture(visibles)` : retire puis repose les 4 boutons dans l'ordre ; remplace les `pack`/`pack_forget` de `charger_patient_fiche`, `ouvrir_formulaire_consultation`, `activer_mode_edition` et `ouvrir_fichiers`. |
+| `autotest.py` | Nouvelle étape « Page d'accueil et bouton « Nouveau patient » de la fiche » (`accueil_et_nouveau_patient`) : 4 cartes dans l'ordre, chacune vers sa vue / son onglet ; 3 boutons « modèles » présents dans Paramètres ; ordre de la barre sans patient, en lecture, après modification / consultation / fichiers (masquée pendant) ; « Nouveau patient » avec saisie en cours : « Non » garde la saisie, « Oui » ouvre la création ; sans saisie : création directe. |
+
+Raccourcis clavier (Ctrl+S, Échap de la liste, touches de la fenêtre des fichiers) : non touchés.
 
 ---
 

@@ -11,6 +11,16 @@ from dataclasses import dataclass, field
 #  CABINET & CHEMINS
 # =============================================================================
 
+# Version de l'application (affichée dans les outils développeur ; garder en accord avec --product-version
+# de construire_nuitka.ps1).
+VERSION = "1.0.0"
+
+# Outils développeur (Paramètres › « Outils développeur ») : HASH du mot de passe, jamais le mot de passe.
+# Format « pbkdf2_sha256$<itérations>$<sel hex>$<hash hex> », produit par tools\hash_mot_de_passe_dev.py
+# (coller ici la ligne qu'il affiche). Vide : outils inaccessibles.
+# Protection LÉGÈRE : elle évite un accès accidentel, pas un attaquant (un exe Python se décompile).
+MOT_DE_PASSE_DEV_HASH = "pbkdf2_sha256$300000$b3e3e829f9778090293877add37e5fbe$affb6a53df4f064e1d9c3068ed42581a8c60f09a74acc3761fc6905299d0647e"
+
 CABINET_NOM = "Cabinet de podologie"
 CABINET_LIGNES = [
     # "Rue de l'exemple 12 — 7100 La Louvière",

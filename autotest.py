@@ -1487,6 +1487,410 @@ def executer(dossier_donnees, avec_interface=True):
         return (f"dates, texte accentué, flèches ; colonnes triables choisies (aucune dans les fichiers) ; "
                 f"désélection d'un patient ; tri des {nb} consultations : {duree:.0f} ms")
 
+    def accueil_et_nouveau_patient():
+        """Accueil : exactement 4 cartes (Patients, Nouveau patient, Consultations, Nouvelle consultation), chacune
+        ouvre sa destination ; les fonctions « modèles » sont dans Paramètres. Fiche en lecture : barre du bas
+        Documents, Modifier la fiche, Nouvelle consultation, Nouveau patient (dans cet ordre), masquée dans les
+        formulaires et les fichiers ; « Nouveau patient » ouvre la création (confirmation si saisie en cours)."""
+        import customtkinter as ctk
+        from tkinter import messagebox
+        from ui.app import App
+        pid = database.creer_patient_avec_consultation(
+            {"nom": "Accueil", "prenom": "Boutons", "categorie": "soins"},
+            {"date": "20/11/2026", "motif": "Contrôle", "categorie": "soins", "donnees": {}})
+        retablir = _sans_dialogues()
+        demarrage = (App._sauvegarde_au_demarrage, App._compta_au_demarrage)
+        App._sauvegarde_au_demarrage = App._compta_au_demarrage = lambda self: None
+        erreurs = []
+        app = App()
+        app.report_callback_exception = lambda typ, val, tb: erreurs.append(val)
+
+        def textes_boutons(widget):
+            trouves = []
+            for enfant in widget.winfo_children():
+                if isinstance(enfant, ctk.CTkButton):
+                    trouves.append(enfant.cget("text"))
+                trouves += textes_boutons(enfant)
+            return trouves
+
+        def barre():
+            app.update_idletasks()
+            return [b for b in app.bas_fiche.pack_slaves() if b in app._boutons_lecture]
+
+        attendu = [app.btn_gen_word, app.btn_edit_toggle, app.btn_nouvelle_cons, app.btn_nouveau_patient]
+        try:
+            app.update()
+            # 1. Accueil : 4 cartes, dans l'ordre, chacune vers sa destination
+            assert list(app.cartes_accueil) == ["patients", "nouveau_patient", "consultations",
+                                                "nouvelle_consultation"], f"cartes : {list(app.cartes_accueil)}"
+            destinations = {"patients": ("workspace", "Patients"), "nouveau_patient": ("creation", None),
+                            "consultations": ("workspace", "Consultations"),
+                            "nouvelle_consultation": ("nouvelle_consultation", None)}
+            for cle, (vue, onglet) in destinations.items():
+                app.afficher_accueil()
+                app.update()
+                assert app._vue == "accueil", f"retour à l'accueil impossible avant « {cle} »"
+                app.cartes_accueil[cle].invoquer()
+                app.update()
+                assert app._vue == vue, f"carte « {cle} » : vue {app._vue!r} au lieu de {vue!r}"
+                if onglet:
+                    assert app.onglets.get() == onglet, f"carte « {cle} » : onglet {app.onglets.get()!r}"
+            # 2. Les fonctions « modèles » sont dans Paramètres
+            app.ouvrir_workspace("Paramètres")
+            app.update()
+            textes = textes_boutons(app.panneau_parametres)
+            for texte in ("Ouvrir le dossier des modèles", "Vérifier les modèles",
+                          "Réinstaller les modèles par défaut"):
+                assert texte in textes, f"Paramètres : bouton « {texte} » absent"
+
+            # 3. Barre de la fiche en lecture, sans patient puis avec
+            app.ouvrir_workspace("Patients")
+            app.update()
+            assert barre() == attendu, "ordre des boutons (sans patient)"
+            app.liste.selection_set(str(pid))
+            app.update()
+            assert app._fiche_affichee == pid, "fiche non affichée"
+            assert barre() == attendu, "ordre des boutons (fiche en lecture)"
+            # Masquée dans les formulaires et les fichiers, remise dans l'ordre ensuite
+            for ouvrir in (app.activer_mode_edition, app.ouvrir_formulaire_consultation, app.ouvrir_fichiers):
+                ouvrir()
+                app.update()
+                assert barre() == [], f"boutons de lecture visibles après {ouvrir.__name__}"
+                app.charger_patient_fiche()
+                app.update()
+                assert barre() == attendu, f"ordre des boutons après {ouvrir.__name__}"
+
+            # 4. « Nouveau patient » depuis la fiche : confirmation si une saisie est en cours
+            app.activer_mode_edition()
+            app.update()
+            saisie = App._saisie_en_cours
+            App._saisie_en_cours = lambda self: True          # modification en cours (simulée)
+            try:
+                messagebox.askyesno = lambda *a, **k: False     # « Non » : saisie gardée
+                app.btn_nouveau_patient.invoke()
+                app.update()
+                assert app._vue == "workspace" and app._mode_edition, "saisie abandonnée malgré « Non »"
+                messagebox.askyesno = lambda *a, **k: True      # « Oui » : écran de création
+                app.btn_nouveau_patient.invoke()
+            finally:
+                App._saisie_en_cours = saisie
+                messagebox.askyesno = lambda *a, **k: False
+            app.update()
+            assert app._vue == "creation", "« Nouveau patient » n'ouvre pas la création après « Oui »"
+            # Fiche en lecture sans saisie : création directe
+            app.ouvrir_workspace("Patients")
+            app.liste.selection_set(str(pid))
+            app.update()
+            app.btn_nouveau_patient.invoke()
+            app.update()
+            assert app._vue == "creation", "« Nouveau patient » n'ouvre pas la création"
+            assert not erreurs, f"erreur dans un rappel Tk : {erreurs[0]!r}"
+        finally:
+            (App._sauvegarde_au_demarrage, App._compta_au_demarrage) = demarrage
+            retablir()
+            app.destroy()
+        return ("4 cartes dans l'ordre, chacune vers sa destination ; modèles dans Paramètres ; barre de la fiche "
+                "Documents / Modifier / Nouvelle consultation / Nouveau patient ; confirmation d'abandon")
+
+    def minuteries_zones_texte():
+        """Une zone de texte (`ui.components.ZoneTexte`) détruite ne laisse aucune minuterie planifiée sur une
+        commande supprimée (la boucle de 200 ms de CTkTextbox, jamais annulée par la bibliothèque, pouvait sinon
+        appeler une AUTRE fonction qui avait repris le même nom : erreur intermittente « SectionRepliable…
+        <lambda>() missing 1 required positional argument: 'e' »). Témoin : un CTkTextbox nu en laisse une."""
+        import time
+        import customtkinter as ctk
+        from ui.components import ZoneTexte
+
+        def orphelines(racine):
+            n = 0
+            for ident in racine.tk.splitlist(racine.tk.call("after", "info")):
+                try:
+                    script = racine.tk.splitlist(racine.tk.call("after", "info", ident))[0]
+                except Exception:
+                    continue
+                if not racine.tk.call("info", "commands", script):
+                    n += 1
+            return n
+
+        def essai(classe):
+            zone = classe(racine, height=60)
+            zone.pack()
+            fin = time.time() + 0.6                       # la boucle de surveillance a démarré (50 ms puis 200 ms)
+            while time.time() < fin:
+                racine.update()
+                time.sleep(0.02)
+            avant = orphelines(racine)
+            zone.destroy()
+            return orphelines(racine) - avant
+
+        racine = ctk.CTk()
+        try:
+            racine.withdraw()
+            temoin = essai(ctk.CTkTextbox)
+            corrige = essai(ZoneTexte)
+        finally:
+            racine.destroy()
+        assert corrige == 0, f"ZoneTexte détruite : {corrige} minuterie(s) orpheline(s)"
+        return f"ZoneTexte : 0 minuterie orpheline (CTkTextbox nu : {temoin})"
+
+    # ---- To Do, étape 5 : outils développeur
+    def _horloge_test():
+        """Horloge factice pour le verrou (avancée à la main)."""
+        temps = [1000.0]
+        return temps, (lambda: temps[0])
+
+    def dev_mot_de_passe():
+        """Hash PBKDF2 (format, sel aléatoire, itérations minimales), mot de passe correct / incorrect, hash absent
+        ou illisible = outils inaccessibles, verrou (3 échecs -> 30 s, même le bon mot de passe est refusé
+        pendant l'attente), aucun mot de passe dans le journal."""
+        import developpeur
+        secret = "Essai-Dev-7319"
+        h1 = developpeur.creer_hash(secret, iterations=developpeur.ITERATIONS_MIN)
+        h2 = developpeur.creer_hash(secret, iterations=developpeur.ITERATIONS_MIN)
+        morceaux = h1.split("$")
+        assert morceaux[0] == "pbkdf2_sha256" and int(morceaux[1]) >= 200_000, f"format : {morceaux[:2]}"
+        assert h1 != h2, "sel non aléatoire (deux hash identiques)"
+        assert secret not in h1, "mot de passe en clair dans le hash"
+        assert developpeur.ITERATIONS >= 200_000, "itérations par défaut < 200 000"
+        assert developpeur.verifier_mot_de_passe(secret, h1), "bon mot de passe refusé"
+        for faux in ("", "essai-dev-7319", "Essai-Dev-731", secret + " "):
+            assert not developpeur.verifier_mot_de_passe(faux, h1), f"mauvais mot de passe accepté : {faux!r}"
+        for illisible in ("", "   ", "abc", "pbkdf2_sha256$1000$00$00", h1.replace("pbkdf2_sha256", "md5"),
+                          "pbkdf2_sha256$300000$zz$" + "0" * 64):
+            assert not developpeur.hash_configure(illisible), f"hash illisible accepté : {illisible!r}"
+        try:
+            developpeur.creer_hash(secret, iterations=1000)
+            raise AssertionError("moins de 200 000 itérations accepté")
+        except ValueError:
+            pass
+        # Verrou : sans hash, inaccessible
+        temps, horloge = _horloge_test()
+        verrou = developpeur.Verrou(horloge=horloge)
+        assert verrou.essayer(secret, "") == "non_configure", "accès sans hash configuré"
+        verrou = developpeur.Verrou(horloge=horloge)
+        assert [verrou.essayer("x", h1), verrou.essayer("y", h1)] == ["refuse", "refuse"], "échecs 1-2"
+        assert verrou.essayer("z", h1) == "bloque", "pas de blocage au 3e échec"
+        assert 29 < verrou.attente_restante() <= 30, f"attente : {verrou.attente_restante()}"
+        temps[0] += 29
+        assert verrou.essayer(secret, h1) == "bloque", "bon mot de passe accepté pendant l'attente"
+        assert not verrou.deverrouille, "déverrouillé pendant l'attente"
+        temps[0] += 1.5
+        assert verrou.attente_restante() == 0, "attente non terminée après 30 s"
+        assert verrou.essayer("x", h1) == "refuse", "après l'attente : 3 nouveaux essais attendus"
+        assert verrou.essayer(secret, h1) == "ok" and verrou.deverrouille, "bon mot de passe refusé après l'attente"
+        assert verrou.essayer("", h1) == "ok", "déverrouillage non conservé pour la session"
+        # Journal : jamais le mot de passe
+        import logging
+        for handler in logging.getLogger("podogest").handlers:
+            handler.flush()
+        journal = developpeur.fin_journal(5000)
+        assert secret not in journal and "Essai-Dev" not in journal, "mot de passe dans le journal"
+        assert "mot de passe refusé" in journal, "échecs non journalisés"
+        return "hash PBKDF2 ≥ 200 000 itérations, sel aléatoire ; 3 échecs -> 30 s ; rien dans le journal"
+
+    def dev_diagnostic():
+        """Emplacements, versions, base (comptages, colonnes, integrity_check), fin du journal ; dossier de
+        diagnostic SANS base par défaut et sans aucun nom de patient (noms des documents générés, pièces jointes
+        et fichiers inconnus anonymisés) ; base incluse seulement sur demande ; écriture atomique."""
+        import sqlite3
+        import zipfile
+        import developpeur
+        import reglages
+        import stockage
+        nom, prenom = "Zorglubien", "Quetzalia"
+        pid = database.creer_patient_avec_consultation(
+            {"nom": nom, "prenom": prenom, "categorie": "soins"},
+            {"date": "21/11/2026", "motif": "Diagnostic", "categorie": "soins", "donnees": {}})
+        sortie = os.path.join(dossier_donnees, "sortie_diagnostic")
+        compta_dir = os.path.join(sortie, "Compta")
+        os.makedirs(compta_dir, exist_ok=True)
+        ancien_compta = reglages.lire("compta_dossier")
+        reglages.ecrire(compta_dossier=compta_dir)
+        try:
+            # Fichiers portant le nom du patient : document généré, pièce jointe (et sous-dossier), sauvegarde
+            for chemin in (os.path.join(sortie, f"Attestation_{nom}_{prenom}_2026-11-21.docx"),
+                           os.path.join(sortie, f"Dossier {nom}", f"Rapport {prenom}.docx"),
+                           os.path.join(compta_dir, "Compta_2026-11.xlsx"),
+                           os.path.join(compta_dir, f"Notes {nom}.txt"),
+                           os.path.join(reglages.dossier_sauvegarde(), f"copie_{nom}.zip")):
+                os.makedirs(os.path.dirname(chemin), exist_ok=True)
+                with open(chemin, "wb") as f:
+                    f.write(b"x" * 10)
+            source = os.path.join(dossier_donnees, f"Radio {nom} {prenom}.pdf")
+            with open(source, "wb") as f:
+                f.write(b"%PDF-1.4 test")
+            stockage.ajouter_fichier(pid, source)
+            os.remove(source)
+            sous_dossier = os.path.join(stockage.dossier_patient(pid), f"Radios {nom}")
+            os.makedirs(sous_dossier, exist_ok=True)
+            with open(os.path.join(sous_dossier, f"{prenom}.jpg"), "wb") as f:
+                f.write(b"jpg")
+
+            libelles = [lib for lib, _ in developpeur.emplacements(sortie)]
+            for attendu in ("Données", "Base de données", "Pièces jointes", "Modèles Word", "Documents générés",
+                            "Fichiers compta", "Sauvegardes", "Journaux"):
+                assert attendu in libelles, f"emplacement absent : {attendu}"
+            versions = dict(developpeur.versions())
+            for attendu in ("PodoGest", "Python", "Tk", "CustomTkinter", "python-docx", "openpyxl", "Pillow",
+                            "Exécution"):
+                assert versions.get(attendu) not in (None, "", "absent"), f"version absente : {attendu}"
+            infos = developpeur.infos_base()
+            tables = {n: (nb, cols) for n, nb, cols in infos["tables"]}
+            assert tables["patients"][0] >= 1 and "nom" in tables["patients"][1], "comptage / colonnes patients"
+            assert "paiements" in tables and "prestations" in tables, f"tables : {sorted(tables)}"
+            assert developpeur.verifier_integrite() == "ok", "integrity_check"
+            assert isinstance(developpeur.fin_journal(10), str)
+            assert developpeur.mode_emplacement(), "mode d'emplacement vide"
+
+            # Sans base (défaut)
+            zip_sans = os.path.join(dossier_donnees, "diag", developpeur.nom_zip_diagnostic())
+            noms = developpeur.creer_zip_diagnostic(zip_sans, dossier_sortie=sortie)
+            assert os.path.isfile(zip_sans) and not os.path.exists(zip_sans + ".part"), "écriture atomique"
+            for attendu in ("diagnostic.txt", "liste_fichiers.txt", "reglages.json", "journal/podogest.log"):
+                assert attendu in noms, f"absent du zip : {attendu} ({noms})"
+            assert not any(n.endswith(".db") for n in noms), f"base dans le zip par défaut : {noms}"
+            with zipfile.ZipFile(zip_sans) as z:
+                for entree in z.namelist():
+                    texte = z.read(entree).decode("utf-8", errors="ignore").casefold()
+                    for mot in (nom, prenom):
+                        assert mot.casefold() not in entree.casefold() and mot.casefold() not in texte, \
+                            f"nom de patient dans le zip ({entree})"
+                liste = z.read("liste_fichiers.txt").decode("utf-8")
+                diag = z.read("diagnostic.txt").decode("utf-8")
+            for attendu in ("fichier_001.docx", "fichier_001.pdf", f"{pid}\\", "Compta_2026-11.xlsx",
+                            "podo_gest.db", "reglages.json"):
+                assert attendu in liste, f"liste des fichiers : « {attendu} » absent"
+            for attendu in ("ARCHITECTURE", "EMPLACEMENTS", "VERSIONS", "patients :", "integrity_check : ok",
+                            config.VERSION):
+                assert attendu in diag, f"diagnostic.txt : « {attendu} » absent"
+
+            # Avec base (case cochée)
+            zip_avec = os.path.join(dossier_donnees, "diag", "avec_base.zip")
+            noms = developpeur.creer_zip_diagnostic(zip_avec, inclure_base=True, dossier_sortie=sortie)
+            assert "podo_gest.db" in noms, "base absente alors que demandée"
+            with zipfile.ZipFile(zip_avec) as z:
+                z.extract("podo_gest.db", os.path.join(dossier_donnees, "diag"))
+            conn = sqlite3.connect(os.path.join(dossier_donnees, "diag", "podo_gest.db"))
+            try:
+                assert conn.execute("SELECT COUNT(*) FROM patients").fetchone()[0] >= 1, "copie de base vide"
+            finally:
+                conn.close()
+        finally:
+            reglages.ecrire(compta_dossier=ancien_compta)
+        return "zip sans base par défaut, aucun nom de patient (documents et pièces jointes anonymisés) ; base sur demande"
+
+    def dev_interface():
+        """Bouton discret de Paramètres ; sans hash : message, rien ne s'ouvre ; mot de passe masqué, 3 échecs ->
+        saisie bloquée 30 s ; bon mot de passe -> fenêtre des outils (sections, case « base » décochée,
+        « Effacer la base » désactivé) ; réouverture sans mot de passe ; integrity_check et dossier de diagnostic
+        dans un thread de travail."""
+        import threading
+        import time
+        import zipfile
+        from tkinter import messagebox
+        import developpeur
+        from ui import developpeur as ui_dev
+        from ui.app import App
+        secret = "Essai-Dev-7319"
+        texte_hash = developpeur.creer_hash(secret, iterations=developpeur.ITERATIONS_MIN)
+        ancien_hash = config.MOT_DE_PASSE_DEV_HASH
+        retablir = _sans_dialogues()
+        messages = []
+        messagebox.showinfo = lambda *a, **k: messages.append(a) or "ok"
+        demarrage = (App._sauvegarde_au_demarrage, App._compta_au_demarrage)
+        App._sauvegarde_au_demarrage = App._compta_au_demarrage = lambda self: None
+        origine_zip = developpeur.creer_zip_diagnostic
+        fils = {}
+
+        def espion(*a, **k):
+            fils["zip"] = threading.current_thread()
+            return origine_zip(*a, **k)
+
+        erreurs = []
+        app = App()
+        app.report_callback_exception = lambda typ, val, tb: erreurs.append(val)
+
+        def attendre(condition, delai=30):
+            debut = time.time()
+            while not condition() and time.time() - debut < delai:
+                app.update()
+                time.sleep(0.01)
+            return condition()
+
+        try:
+            app.update()
+            app.ouvrir_workspace("Paramètres")
+            app.update()
+            panneau = app.panneau_parametres
+            assert panneau.bouton_developpeur.cget("text") == "Outils développeur", "bouton absent"
+            # Sans hash : message, rien ne s'ouvre
+            config.MOT_DE_PASSE_DEV_HASH = ""
+            assert panneau._ouvrir_developpeur() is None, "ouverture sans hash configuré"
+            assert messages and "Aucun mot de passe" in messages[-1][1], "message « sans hash » absent"
+            assert getattr(app, "_fenetre_dev", None) is None, "fenêtre ouverte sans hash"
+
+            config.MOT_DE_PASSE_DEV_HASH = texte_hash
+            temps, horloge = _horloge_test()
+            app._verrou_dev = developpeur.Verrou(horloge=horloge)
+            dialogue = panneau._ouvrir_developpeur()
+            app.update()
+            assert isinstance(dialogue, ui_dev.DialogueMotDePasse), "pas de demande de mot de passe"
+            assert dialogue.saisie.cget("show") == "•", "saisie non masquée"
+            for i, faux in enumerate(("a", "b", "c"), start=1):
+                dialogue.saisie.insert(0, faux)
+                resultat = dialogue.valider()
+                assert dialogue.saisie.get() == "", "mot de passe resté dans la saisie"
+                assert resultat == ("bloque" if i == 3 else "refuse"), f"essai {i} : {resultat}"
+            assert dialogue.saisie.cget("state") == "disabled", "saisie non bloquée après 3 échecs"
+            assert getattr(app, "_fenetre_dev", None) is None, "fenêtre ouverte après des échecs"
+            temps[0] += 31
+            dialogue._compter()
+            assert dialogue.saisie.cget("state") == "normal", "saisie toujours bloquée après 30 s"
+            dialogue.saisie.insert(0, secret)
+            assert dialogue.valider() == "ok", "bon mot de passe refusé"
+            app.update()
+            fenetre = app._fenetre_dev
+            assert isinstance(fenetre, ui_dev.FenetreDeveloppeur), "fenêtre des outils non ouverte"
+            assert not dialogue.winfo_exists(), "demande de mot de passe restée ouverte"
+            # Contenu
+            for attendu in ("Base de données", "Pièces jointes", "Journaux", "Sauvegardes", "Documents générés"):
+                assert attendu in fenetre.chemins, f"emplacement absent : {attendu}"
+            assert "patients" in fenetre.texte_base.get("1.0", "end"), "comptages de la base absents"
+            assert fenetre.var_inclure_base.get() is False, "base incluse par défaut"
+            fenetre.var_inclure_base.set(True)
+            fenetre._case_base_changee()
+            assert "TOUTE la base" in fenetre.texte_avertissement_base.cget("text"), "avertissement absent"
+            fenetre.var_inclure_base.set(False)
+            fenetre._case_base_changee()
+            boutons = [b for b in fenetre.bouton_effacer.winfo_children()]
+            assert boutons and boutons[0].cget("state") == "disabled", "« Effacer la base » actif"
+            # Réouverture : même fenêtre, sans mot de passe
+            assert panneau._ouvrir_developpeur() is fenetre, "réouverture : mot de passe redemandé ou 2e fenêtre"
+            # integrity_check en tâche de fond
+            assert fenetre.verifier_integrite(), "vérification non lancée"
+            assert attendre(lambda: "ok" in fenetre.texte_integrite.cget("text")), "intégrité non affichée"
+            # Dossier de diagnostic en tâche de fond (sans base)
+            developpeur.creer_zip_diagnostic = espion
+            chemin = os.path.join(dossier_donnees, "diag_ui", "diagnostic.zip")
+            assert fenetre.creer_diagnostic(chemin=chemin), "diagnostic non lancé"
+            assert attendre(lambda: hasattr(fenetre, "dernier_resultat")), "diagnostic non terminé"
+            assert fenetre.dernier_resultat[0], f"diagnostic en échec : {fenetre.dernier_resultat[1]!r}"
+            assert fils.get("zip") not in (None, threading.main_thread()), "zip créé sur le fil de l'interface"
+            with zipfile.ZipFile(chemin) as z:
+                assert "podo_gest.db" not in z.namelist(), "base dans le zip sans la case"
+            fenetre.fermer()
+            app.update()
+            assert app._fenetre_dev is None, "fenêtre non oubliée après fermeture"
+            assert not erreurs, f"erreur dans un rappel Tk : {erreurs[0]!r}"
+        finally:
+            developpeur.creer_zip_diagnostic = origine_zip
+            config.MOT_DE_PASSE_DEV_HASH = ancien_hash
+            (App._sauvegarde_au_demarrage, App._compta_au_demarrage) = demarrage
+            retablir()
+            app.destroy()
+        return ("sans hash : inaccessible ; 3 échecs -> saisie bloquée ; fenêtre des outils ; réouverture sans "
+                "mot de passe ; intégrité et diagnostic en arrière-plan")
+
     def _sans_dialogues():
         """Boîtes de dialogue neutralisées ; retourne de quoi les rétablir."""
         from tkinter import messagebox
@@ -1702,9 +2106,12 @@ def executer(dossier_donnees, avec_interface=True):
     etape("Sauvegarde automatique", sauvegardes)
     etape("Réglages", reglage)
     etape("Valeurs des documents", alias)
+    etape("Outils développeur : mot de passe et verrou", dev_mot_de_passe)
+    etape("Outils développeur : dossier de diagnostic", dev_diagnostic)
     if avec_interface:
         etape("Interface graphique", interface)
         etape("Opérations en arrière-plan", taches_de_fond)
+        etape("Zones de texte : minuteries annulées à la destruction", minuteries_zones_texte)
         etape("Formulaires de consultation", formulaires_consultation)
         etape("Fiche : préparation des documents générés", preparer_documents_generes)
         etape("Fichiers du patient : « Documents générés » et « Autres »", fiche_documents_generes)
@@ -1718,6 +2125,8 @@ def executer(dossier_donnees, avec_interface=True):
         etape("Écrans construits à la demande", ecrans_a_la_demande)
         etape("Comptabilité automatique et préconstruction des écrans", preconstruction_et_compta_auto)
         etape("Tri des colonnes par clic sur l'en-tête", tri_colonnes)
+        etape("Page d'accueil et bouton « Nouveau patient » de la fiche", accueil_et_nouveau_patient)
+        etape("Outils développeur : accès et fenêtre", dev_interface)
     else:
         lignes.append("IGNORÉ  Interface graphique")
         lignes.append("IGNORÉ  Opérations en arrière-plan")
@@ -1725,6 +2134,7 @@ def executer(dossier_donnees, avec_interface=True):
         lignes.append("IGNORÉ  Fiche (documents générés, cadres légers)")
         lignes.append("IGNORÉ  Documents générés copiés dans la fiche")
         lignes.append("IGNORÉ  Écrans construits à la demande, préconstruction")
+        lignes.append("IGNORÉ  Outils développeur : accès et fenêtre")
     lignes.append("")
     lignes.append("RÉSULTAT : tout est en ordre." if ok else "RÉSULTAT : au moins une vérification a échoué.")
     return ok, lignes

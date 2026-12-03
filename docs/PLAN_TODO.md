@@ -42,6 +42,10 @@ Validation :
 
 ## Étape 4 — Page d'accueil et bouton « Nouveau patient » dans la liste
 
+> **Validée le 02/12/2026 (test manuel réussi).** Décision du développeur : le bouton « Nouveau patient » est en
+> bas de la fiche en lecture (et non dans la barre de la liste), ordre des boutons : Documents, Modifier la fiche,
+> Nouvelle consultation, Nouveau patient. Détails : `docs\reprise\01_derniers_changements.md`.
+
 ```
 Contexte : PodoGest. Respecte CLAUDE.md. Plan général : @docs/PLAN_TODO.md (étape 4).
 
@@ -57,6 +61,9 @@ Validation : autotest (ouverture de chaque destination depuis l'accueil, bouton 
 ---
 
 ## Étape 5 — Section « Développeur » dans Paramètres (protégée par mot de passe)
+
+> **Codée le 02/12/2026, test manuel en attente.** Décisions du développeur : fenêtre séparée ; liste des fichiers
+> du diagnostic anonymisée (« fichier_001.docx » + taille). Détails : `docs\reprise\01_derniers_changements.md`.
 
 ```
 Contexte : PodoGest. Respecte CLAUDE.md, en particulier « Never log patient data ». Plan général : @docs/PLAN_TODO.md (étape 5).

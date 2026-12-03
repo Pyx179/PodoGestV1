@@ -1,6 +1,33 @@
 # Prochaine étape
 
-## 0. To Do, étape 3 (tri des colonnes) : validée (30/11/2026)
+## Reprise (après `/clear`)
+
+1. Lire `01_derniers_changements.md` (section « To Do, étape 5 »), puis ce fichier.
+2. **Définir le mot de passe développeur** (personne d'autre ne peut le faire) :
+   `.\.venv\Scripts\python.exe tools\hash_mot_de_passe_dev.py`, coller la ligne affichée dans `config.py` à la
+   place de `MOT_DE_PASSE_DEV_HASH = ""`, puis reconstruire (`.\construire_nuitka.ps1`, fermer PodoGest avant).
+   Sans cela, les outils restent inaccessibles (c'est le point 1 du test manuel).
+3. Test manuel `03_tests_manuels.md` (étape 5) avec `dev\lancer_test.bat`.
+4. Test réussi → commit + push des étapes 4 et 5 si le développeur le demande. Échec → corriger, autotest, build,
+   mettre à jour ce dossier.
+5. Ensuite : étape 6 (« Effacer la base »), dans une NOUVELLE conversation, prompt de `docs/PLAN_TODO.md` tel quel.
+   Emplacement prévu : `FenetreDeveloppeur._construire_effacement` (`ui/developpeur.py`), bouton désactivé.
+
+## 0. To Do, étape 5 (outils développeur) : codée (02/12/2026), à tester
+
+- Codée selon les choix du développeur (fenêtre séparée ; liste des fichiers anonymisée). Autotest OK (30 étapes,
+  sources et exe). Hash collé par le développeur ; correctif des minuteries de CTkTextbox (voir `01_…`) ; build du
+  02/12/2026 23:12, autotest de l'exe OK (31 étapes).
+- **Prochain geste** : test manuel `03_tests_manuels.md` (points 2 à 10 ; le point 1 demande un exe SANS hash).
+
+## 0 bis. To Do, étape 4 (accueil, bouton « Nouveau patient ») : validée (02/12/2026)
+
+- Codée selon les choix du développeur (voir `01_derniers_changements.md`). Autotest OK (27 étapes, sources).
+- Build à jour (30/11/2026 16:28, Python 3.12.10) ; autotest de l'exe OK (27 étapes). Fermer PodoGest avant tout build.
+- **Prochain geste** : test manuel `03_tests_manuels.md` (étape 4). Si réussi : commit et push si le développeur
+  le demande. Ensuite : étape 5, dans une nouvelle conversation.
+
+## 0 ter. To Do, étape 3 (tri des colonnes) : validée (30/11/2026)
 
 - Codée. Tests manuels 1 à 3 réussis. Dernière demande du développeur : désélection seulement en recliquant
   sur le patient sélectionné ou dans la bande du titre « Patients » (au-dessus de la recherche) ; Échap gardé.
@@ -10,7 +37,7 @@
   que PodoGest était ouvert : **fermer l'app avant tout build**.
 - 4e test à la main (`03_tests_manuels.md`, 5 étapes) : réussi.
 - Commitée et poussée (30/11/2026).
-- Ensuite : étape 4 (page d'accueil), dans une nouvelle conversation.
+- Ensuite : étape 4 (page d'accueil) — faite depuis, voir le point 0. (`03_tests_manuels.md` contient désormais le test de l'étape 4.)
 
 ## 1. Bouton « Documents » de la fiche : validé (29/11/2026)
 
@@ -32,11 +59,11 @@ L'étape 2b (colonne « Prestation ») est **retirée** : les paiements fonction
 
 Étapes restantes, une par **nouvelle conversation** (copier tel quel le prompt de l'étape) :
 - 3 — Tri des colonnes par clic sur l'en-tête : **validée** (point 0) ;
-- 4 — Page d'accueil (4 boutons) et bouton « Nouveau patient » dans la liste ;
-- 5 — Section « Développeur » dans Paramètres (mot de passe) ;
+- 4 — Page d'accueil (4 cartes) et bouton « Nouveau patient » dans la fiche : **validée** (test manuel réussi, 02/12/2026), non commitée ;
+- 5 — Section « Développeur » dans Paramètres (mot de passe) : **codée**, test manuel à faire ;
 - 6 — « Effacer la base » (dans la section Développeur).
 
-Prochaine : **4**. Ordre : **5 avant 6**.
+Prochaine : **6** (après validation de la 5). Ordre : **5 avant 6**.
 
 ## Rappels
 

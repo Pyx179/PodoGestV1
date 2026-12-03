@@ -90,6 +90,7 @@ class PanneauParametres(ctk.CTkScrollableFrame):
         self._construire_comptabilite()
         self._construire_catalogue()
         self._construire_apparence()
+        self._construire_developpeur()
         self.rafraichir()
 
     # ------------------------------------------------------------------ briques
@@ -478,6 +479,18 @@ class PanneauParametres(ctk.CTkScrollableFrame):
 
     def _changer_mode(self, valeur):
         self.app.appliquer_mode_sombre(valeur == "Sombre")
+
+    # ------------------------------------------------------------------ outils développeur (discret)
+    def _construire_developpeur(self):
+        self.bouton_developpeur = ctk.CTkButton(
+            self, text="Outils développeur", command=self._ouvrir_developpeur, fg_color="transparent",
+            hover_color=NEUTRAL, text_color=MUTED, font=self.polices["label"], height=24, width=10,
+            corner_radius=6)
+        self._place(self.bouton_developpeur, apres=10, sticky="e")
+
+    def _ouvrir_developpeur(self):
+        from .developpeur import ouvrir_outils_developpeur      # chargé seulement à la demande
+        return ouvrir_outils_developpeur(self.app)
 
     # ------------------------------------------------------------------ rafraîchissement
     def rafraichir(self):
